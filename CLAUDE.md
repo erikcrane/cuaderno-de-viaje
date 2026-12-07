@@ -44,7 +44,7 @@ web/                      # lo público (raíz web)
 │   ├── _lib.php          # comunes: carpeta de datos (TRIP_DATA_DIR), viaje pedido, JSON, límites
 │   ├── trip.php          # GET trip.json + lista de fotos encontradas por nombre
 │   ├── state.php         # GET/POST state.json con rev (409 si otro guardó antes), flock y .bak
-│   ├── route.php         # tramos que siguen las calles (routing.openstreetmap.de) → routes.json
+│   ├── route.php         # tramos por calles (routing.openstreetmap.de) o en metro/bus (Transitous) → routes.json
 │   └── photo.php         # miniaturas (400/1200 px) con GD, guardadas en fotos/.cache
 ├── css/
 │   ├── base.css          # variables, tipografía, botones, chips
@@ -163,7 +163,14 @@ tools/hash-password.php   # cifra una contraseña para acceso.json (php tools/ha
 - **2026-12-07** · Direcciones bonitas (`web/.htaccess`). Probado en Apache con la web en subcarpeta: `/viajes/japon-2027/`
   → login → vuelve al viaje, cambio a `../nyc-2026/`, recuperación con el viaje correcto, `privado/` → 403.
   Decidido: el repositorio de GitHub será público (licencia MIT) para poder usar Transitous.
-- **2026-12-07** · Paso 2d: repositorio git. En GitHub (público, MIT) **solo el código**: `documentos-origen/` y todo
+- **2026-12-07** · Paso 2d: repositorio git → https://github.com/erikcrane/cuaderno-de-viaje. En GitHub (público, MIT) **solo el código**: `documentos-origen/` y todo
   `privado/` salvo `.htaccess` y `acceso.example.json` quedan fuera (`.gitignore`). *Por qué:* el usuario no quiere repos
   privados en GitHub; los datos se copian a mano hasta tener un servidor git propio. Correos reales sustituidos por
   genéricos en la documentación (los de verdad solo en `acceso.json`).
+- **2026-12-07** · Metro por su trayecto real: modo `routing: "transit"` → `route.php` pide a Transitous (api v6 /plan,
+  mañana 10:00 hora del viaje), une el dibujo de cada etapa (polyline, precisión según respuesta). Sin itinerario → ruta
+  a pie de Transitous (`direct`) o `[]` = recta guardada (p. ej. China). Créditos de Transitous en el mapa y el README.
+  Probado: hotel LIC → Times Square va por la línea 7; tramo corto → a pie; sin datos → recta. Pendiente de revisión.
+- **2026-12-08** · Metro: cada etapa del trayecto de Transitous se guarda aparte (`{walk, points}`) y lo que se hace
+  andando (hasta la estación, transbordos, hasta el destino) se pinta de puntos como "a pie". Las etapas vacías (transbordo
+  en la misma estación) se saltan. Encuadre del mapa sin animación (a veces se quedaba a medias).

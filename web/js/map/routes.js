@@ -36,17 +36,28 @@ const ll = (p) => [p.lat, p.lng];
 const legKey = (a, b, profile) => `${a.lat.toFixed(5)},${a.lng.toFixed(5)};${b.lat.toFixed(5)},${b.lng.toFixed(5)};${profile}`;
 
 function drawLeg(layer, a, b, mode, color) {
-  let points = [ll(a), ...(b.path || []), ll(b)];
-  let final = true;
-  if (['foot', 'car', 'bike'].includes(mode.routing)) {
-    const key = legKey(a, b, mode.routing);
-    if (routes[key]) points = smooth([ll(a), ...routes[key], ll(b)]);
-    else {
-      final = false;
-      if (!failed.has(key)) missing.add(key);
-    }
+  if (!['foot', 'car', 'bike', 'transit'].includes(mode.routing)) {
+    return drawLine(layer, [ll(a), ...(b.path || []), ll(b)], mode, color, true);
   }
-  // Borde blanco debajo para que la línea se lea sobre el mapa y en los cruces.
+  const key = legKey(a, b, mode.routing);
+  const route = routes[key];
+  if (!route) {
+    if (!failed.has(key)) missing.add(key);
+    return drawLine(layer, [ll(a), ll(b)], mode, color, false);
+  }
+  if (!route[0]?.points) return drawLine(layer, smooth([ll(a), ...route, ll(b)]), mode, color, true);
+  // Transporte público: cada etapa con su estilo (lo que se hace andando, como "a pie").
+  const walk = store.getTrip().transportModes.find((m) => m.routing === 'foot') || mode;
+  const parts = route.filter((part) => part.points.length); // los transbordos en la misma estación llegan vacíos
+  if (!parts.length) return drawLine(layer, [ll(a), ll(b)], mode, color, true);
+  parts.forEach((part, i) => {
+    const points = [...(i === 0 ? [ll(a)] : []), ...part.points, ...(i === parts.length - 1 ? [ll(b)] : [])];
+    drawLine(layer, smooth(points), part.walk ? walk : mode, color, true);
+  });
+}
+
+// Borde blanco debajo para que la línea se lea sobre el mapa y en los cruces. Provisional = más tenue.
+function drawLine(layer, points, mode, color, final) {
   L.polyline(points, { color: '#fff', weight: mode.weight + 3, opacity: 0.9, interactive: false }).addTo(layer);
   L.polyline(points, { color, weight: mode.weight, dashArray: mode.dash || null, opacity: final ? 0.9 : 0.45, interactive: false }).addTo(layer);
 }

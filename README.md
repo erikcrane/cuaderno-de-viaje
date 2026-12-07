@@ -20,4 +20,5 @@ variable de entorno `TRIP_DATA_DIR`.
 
 ## Créditos
 Mapas © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright). Rutas a pie y en coche:
-[routing.openstreetmap.de](https://routing.openstreetmap.de). Licencia: MIT.
+[routing.openstreetmap.de](https://routing.openstreetmap.de). Rutas en transporte público:
+[Transitous](https://transitous.org) ([fuentes de datos](https://transitous.org/sources/)). Licencia: MIT.

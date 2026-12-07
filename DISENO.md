@@ -81,7 +81,8 @@ Cuando se ve el mapa de toda la ciudad, cada tramo **sigue las calles de forma a
   | `routing` | Uso | Resultado |
   |---|---|---|
   | `foot` | a pie | ruta peatonal |
-  | `car` | metro, bus, taxi, coche | ruta por calles. El metro no va exactamente por las calles, pero a escala de ciudad se parece mucho |
+  | `transit` | metro, bus, tren | trayecto real con [Transitous](https://transitous.org) (horarios públicos GTFS + OSM): andar a la estación, la línea por sus vías, transbordos y andar al destino. Si no hay datos en ese país, o es mejor ir andando, ruta a pie o recta |
+  | `car` | taxi, coche | ruta por calles |
   | `bike` | bici | ruta ciclista |
   | `none` | ferry, teleférico, avión | sin servicio de rutas: recta, o los puntos de `path` si se dan, por ejemplo para que el ferry vaya por el río |
 
@@ -93,7 +94,10 @@ Cuando se ve el mapa de toda la ciudad, cada tramo **sigue las calles de forma a
 - `routes.json` se envía a la web junto con el estado, así que **las líneas se ven también sin conexión**.
 - Mientras se calcula un tramo, o si el servicio falla, se pinta recto y más tenue, y se reintenta más tarde.
 - El servicio pide un uso razonable: el servidor se identifica, hace como mucho 1 petición por segundo y guarda los resultados. Un viaje tiene menos de 100 tramos.
-- Si algún día el servicio cambia o desaparece, se puede montar uno propio en el Docker (OSRM con el mapa de la zona) sin tocar la web: solo cambia la URL en `config.php`.
+- Transitous: gratuito para proyectos libres y no comerciales (por eso el repositorio es público). Pide identificarse con
+  contacto (la dirección del repositorio en `User-Agent`), un enlace visible a sus fuentes (en los créditos del mapa) y no
+  pasar de ~720 consultas al día. El trayecto se pide para "mañana a las 10:00" en la zona horaria del viaje y se guarda.
+- Si algún día un servicio cambia o desaparece, se puede montar uno propio en el Docker (OSRM o MOTIS) sin tocar la web: solo cambia la URL en `api/route.php`.
 
 **Estilo** (según la imagen de referencia `documentos-origen/referencia-estilo.jpg`)
 - Líneas **continuas y suaves**, como un plano de metro sobre la ciudad. **Cada día tiene su color**, y si se activan varios días se ven todos superpuestos.
@@ -137,7 +141,7 @@ Cuando se ve el mapa de toda la ciudad, cada tramo **sigue las calles de forma a
 
   "transportModes": [
     { "id": "walk",           "label": "A pie",              "routing": "foot", "weight": 4, "dash": "1 8",  "icon": "walk" },
-    { "id": "transit",        "label": "Metro / bus / PATH", "routing": "car",  "weight": 5, "dash": "",     "icon": "train" },
+    { "id": "transit",        "label": "Metro / bus / PATH", "routing": "transit", "weight": 5, "dash": "",     "icon": "train" },
     { "id": "ferry_cablecar", "label": "Ferry / teleférico", "routing": "none", "weight": 4, "dash": "10 8", "icon": "ferry" }
   ],
   "tags": [
