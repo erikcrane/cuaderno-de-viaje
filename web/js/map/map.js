@@ -8,7 +8,8 @@ import { renderSheet } from './sheet.js';
 
 // Fondo: teselas de OpenStreetMap. Con map.tiles = "osm-light" se aclaran con un filtro CSS (ver map.css).
 const TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+// Transitous (rutas en transporte público) pide enlazar a sus fuentes de datos en un lugar visible.
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Transporte: <a href="https://transitous.org/sources/">Transitous</a>';
 
 let map;
 let layer;
@@ -88,5 +89,6 @@ export function focus(id) {
 function fitVisible() {
   const points = [];
   layer.eachLayer((l) => l.getLatLng && points.push(l.getLatLng()));
-  if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
+  // Sin animación: el desplazamiento animado se quedaba a medias si el mapa se repintaba mientras tanto.
+  if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16, animate: false });
 }
