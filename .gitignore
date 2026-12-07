@@ -4,3 +4,4 @@ documentos-origen/
 privado/*
 !privado/.htaccess
 !privado/acceso.example.json
+correo.env
