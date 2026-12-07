@@ -235,21 +235,20 @@ entrega PHP, y solo si hay una sesión válida. HTML, CSS y JS sí son públicos
   "mail": {
     "recoveryTo": "tu-correo@gmail.com",
     "devLog": false,
-    "smtpHost": "smtp.ionos.es", "smtpPort": 587, "smtpSecure": "tls",
-    "accounts": {
-      "nyc-2026":   { "from": "viaje_nyc@tu-dominio",   "smtpUser": "viaje_nyc@tu-dominio",   "smtpPass": "…" },
-      "japon-2027": { "from": "viaje_japon@tu-dominio", "smtpUser": "viaje_japon@tu-dominio", "smtpPass": "…" }
-    }
+    "from": { "nyc-2026": "viaje_nyc@tu-dominio", "japon-2027": "viaje_japon@tu-dominio" }
   },
   "sessionDays": 30
 }
 ```
 - El correo de recuperación se envía **siempre a `mail.recoveryTo`** (tu correo personal), sea cual sea el usuario que lo pide. Si lo pide el usuario "familia", te llega a ti y tú le das acceso.
-- Lo envía la cuenta del viaje (`mail.accounts.<id>`; para NYC, viaje_nyc@tu-dominio). El viaje sale de la URL de la página de login.
-- El servidor de correo saliente es el de IONOS (`smtp.ionos.es:587`, STARTTLS) en los dos despliegues: el contenedor Docker también envía a través de él.
+- El remitente es el del viaje (`mail.from.<id>`; para NYC, viaje_nyc@tu-dominio). El viaje sale de la URL de la página de login.
+- **La cuenta SMTP no está aquí** sino en un archivo aparte con formato `.env` (plantilla `correo.env.ejemplo`), igual
+  que en el proyecto `operaciones`: en Docker es el secreto `cuaderno_env` (`/run/secrets/cuaderno_env`, no queda en la
+  imagen ni en `docker inspect`); en local o IONOS, `privado/correo.env`. Se envía por el SMTP de **Brevo**
+  (`smtp-relay.brevo.com:465`, SSL); cada remitente debe estar verificado en Brevo.
 - `siteUrl` es la dirección de la web; con ella se escribe el enlace del correo (no se toma de la petición, para que nadie pueda falsearlo).
 - `devLog: true` (solo en el ordenador): en lugar de enviar el correo, lo escribe en `privado/correo-dev.log`.
-- `smtpPass` sí va en claro, porque el servidor la necesita para enviar. Por eso este archivo nunca debe ser público ni subirse a git.
+- `acceso.json` y `correo.env` nunca deben ser públicos ni subirse a git (la clave SMTP va en claro: el servidor la necesita).
 - **Roles:** `editor` puede marcar, mover y editar el alojamiento. `lector` solo ve, por ejemplo para compartir el viaje con la familia.
 - `trips` (opcional) limita qué viajes ve ese usuario. Sin él, los ve todos.
 - **La contraseña no se guarda en claro sino como *hash* (bcrypt).** Si alguien consiguiera el archivo, no podría leerla.
@@ -263,7 +262,7 @@ Enviar la contraseña por correo obligaría a guardarla en claro. Por eso se hac
 3. La contraseña no cambia. Si quieres otra, generas un hash nuevo y lo pegas en el JSON.
 4. La pantalla dice siempre "Si el usuario existe, te hemos enviado un correo", para no revelar qué usuarios existen.
 
-El correo se envía por SMTP (la cuenta de correo de tu hosting) en lugar de `mail()`, para que no acabe en spam.
+El correo se envía por SMTP (Brevo) en lugar de `mail()`, para que no acabe en spam.
 
 ### Medidas incluidas
 | Medida | Contra qué protege |
@@ -312,21 +311,22 @@ se pide el login y después se envían.
 
 El mismo código sirve para los dos sitios. Solo cambia dónde están los datos.
 
-### Servidor propio con Docker
+### Servidor propio con Docker (QNAP + Nginx Proxy Manager, como `operaciones`)
 ```text
-docker/
-├── Dockerfile            # php:8.3-apache + extensiones necesarias
-└── docker-compose.yml    # monta ./web como web y ./privado como /data (fuera de la web)
+Dockerfile                # php:8.4-apache + GD, mod_rewrite y mod_remoteip; copia web/ en la imagen
+docker/apache.conf        # IP real desde X-Forwarded-For (solo de redes privadas) y registro con %a
+docker-compose.yml        # contenedor "cuaderno", sin puertos; ./privado → /data; secreto cuaderno_env
 ```
-- `TRIP_DATA_DIR=/data` en `docker-compose.yml`.
-- HTTPS: con un proxy delante (Caddy o Traefik, que sacan el certificado Let's Encrypt solos) o con el proxy que ya uses.
+- `TRIP_DATA_DIR=/data` (en el `Dockerfile`). Apache atiende con el usuario 1000: `privado/` debe ser suyo.
+- HTTPS en Nginx Proxy Manager: `viajes.erikcrane.com` → `cuaderno:80` en la misma red de Docker, Let's Encrypt.
+- Registros (peticiones con la IP real, errores y `[cuaderno]` de seguridad): `docker logs cuaderno`.
 - Copia de seguridad: basta con copiar la carpeta `privado/` del servidor.
 
 ### 1and1 / IONOS (hosting compartido)
 - Se sube por FTP/SFTP el contenido de `web/` y la carpeta `privado/` (con su `.htaccess`) dentro de `public_html`.
 - PHP 8.x, que se elige en el panel de IONOS. HTTPS con el certificado SSL incluido en el panel.
 - Sin configurar nada: si el contenido de `web/` va en `public_html/viajes/`, los datos van en `public_html/privado/` (junto a la carpeta de la web), protegidos por su `.htaccess`.
-- Después de subirlo, abrir `tools/check.php` una vez. Comprueba que `privado/` devuelve 403, que PHP puede escribir en `state.json` y que el SMTP responde. Luego hay que borrar esa página o dejarla bloqueada.
+- La cuenta SMTP va en `privado/correo.env`. Después de subirlo, comprobar que `…/privado/acceso.json` devuelve 403.
 
 ### Sincronizar los dos
 Cada servidor tiene su propio `state.json` (lo que marcas en uno no aparece en el otro).

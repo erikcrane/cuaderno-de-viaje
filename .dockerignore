@@ -1,0 +1,6 @@
+.git/
+privado/
+documentos-origen/
+correo.env
+correo.env.ejemplo
+*.md

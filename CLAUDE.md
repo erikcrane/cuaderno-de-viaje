@@ -22,9 +22,9 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 1 | `trip.json` de NYC sacado de la guía (coordenadas vacías, las rellena el usuario) | ✅ hecho |
 | 2a | Web de consulta (frontend) con los datos del JSON | ✅ hecho |
 | 2b | Servidor PHP local: `state.php` (guardar en servidor), `route.php` (líneas que siguen las calles), fotos | ✅ hecho |
-| 2c | Login, sesiones, roles (editor/lector) y recuperación por correo | 🔧 en revisión |
-| 2d | Repositorio en GitHub (sincronizar con el NAS) | 🔧 en revisión |
-| 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | ⏳ |
+| 2c | Login, sesiones, roles (editor/lector) y recuperación por correo | ✅ hecho |
+| 2d | Repositorio en GitHub (sincronizar con el NAS) | ✅ hecho |
+| 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | 🔧 en curso |
 | 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | ⏳ |
 | 4 | Despliegue en 1and1/IONOS y pruebas en campo | ⏳ |
 
@@ -37,7 +37,7 @@ web/                      # lo público (raíz web)
 ├── .htaccess             # direcciones bonitas (Apache): /nyc-2026/… se sirve como …?trip=nyc-2026
 ├── api/
 │   ├── _auth.php         # sesión, roles, límite de intentos, cabecera anti-CSRF
-│   ├── _mail.php         # envío por SMTP (o a privado/correo-dev.log con devLog)
+│   ├── _mail.php         # envío por SMTP de Brevo; cuenta en el secreto cuaderno_env o privado/correo.env
 │   ├── login.php, logout.php
 │   ├── recover.php       # enlace de acceso de un solo uso → siempre a mail.recoveryTo
 │   ├── magic.php         # abre la sesión con ese enlace (pide pulsar "Entrar")
@@ -66,6 +66,8 @@ privado/                  # datos (fuera de la web en Docker; bloqueado con .hta
 └── trips/index.json, trips/nyc-2026/trip.json
 documentos-origen/        # especificación original, guía de NYC (NotebookLM) e imagen de referencia del estilo
 tools/hash-password.php   # cifra una contraseña para acceso.json (php tools/hash-password.php)
+Dockerfile, docker/apache.conf, docker-compose.yml   # contenedor para el NAS (ver "Despliegue en el NAS")
+correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no va a git)
 ```
 
 ## Cómo está hecho (y por qué)
@@ -106,13 +108,23 @@ tools/hash-password.php   # cifra una contraseña para acceso.json (php tools/ha
   por cada login-ok, login-fallido, login-fallido-y-bloqueado, login-bloqueado, logout, recuperacion-enviada /
   -limite / -usuario-desconocido, enlace-usado y enlace-invalido. Sale en la terminal de `php -S`, en `docker logs` y en los
   registros de IONOS. Nunca se escriben contraseñas ni enlaces; el usuario se sanea porque viene del formulario.
-  ⚠ Paso 2e: detrás de un proxy (Caddy/Traefik) la IP real llega en `X-Forwarded-For`; hay que tomarla de ahí (solo si
-  viene del proxy), o el registro y el bloqueo por IP verán siempre la IP del proxy.
+  Detrás de NPM la IP real la pone `mod_remoteip` (ver "Despliegue en el NAS").
 
 - **Direcciones bonitas:** `/nyc-2026/css/base.css` → `css/base.css?trip=nyc-2026` (todo, incluida la API, recibe el
   viaje por la dirección). *Por qué así:* la web usa rutas relativas, así que no hay que tocar el código y funciona en una
   subcarpeta (IONOS). La copia local del viaje se guarda por la ruta de la página; el botón "Viajes" enlaza a `../<id>/`
   si se está en una dirección bonita. `php -S` no lee `.htaccess`: en local se usa `?trip=`.
+
+## Despliegue en el NAS (QNAP + Nginx Proxy Manager)
+Igual que el proyecto `operaciones`: contenedor `cuaderno` sin puertos, NPM llega por la red de Docker.
+1. `git clone https://github.com/erikcrane/cuaderno-de-viaje.git` en el NAS.
+2. Copiar a mano dentro: `privado/` (con `acceso.json`: `siteUrl: "https://viajes.erikcrane.com"`, `mail.devLog: false`)
+   y `correo.env` (de `correo.env.ejemplo`, con el login y la clave SMTP de Brevo). `chown -R 1000:1000 privado correo.env`.
+3. En `docker-compose.yml`, descomentar `networks` y poner la red de NPM. `docker compose up -d --build`.
+4. NPM: `viajes.erikcrane.com` → `cuaderno`, puerto 80, Let's Encrypt + Force SSL.
+5. Actualizar: `git pull && docker compose up -d --build`. Registros: `docker logs cuaderno`.
+*Por qué así:* la cuenta SMTP va como secreto (no queda en la imagen ni en `docker inspect`); la IP real del visitante la
+pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), así el bloqueo por intentos funciona.
 
 ## Desarrollo local
 - Revisión visual: Playwright (Chromium sin ventana) en la carpeta temporal de la sesión, con capturas de escritorio y móvil.
@@ -122,6 +134,7 @@ tools/hash-password.php   # cifra una contraseña para acceso.json (php tools/ha
 - Prueba con Apache (como IONOS, web en subcarpeta): contenedor `php:8.4-apache` con `a2enmod rewrite`, `web/` montada en
   `/var/www/html/viajes` y los datos en `/var/www/html/privado` (su `.htaccess` da 403).
 - Login local: `privado/acceso.json` (no va a git) con `siteUrl: http://localhost:8080` y `mail.devLog: true`
+  (para enviar de verdad desde local: `privado/correo.env` y `devLog: false`)
   → los correos de recuperación se escriben en `privado/correo-dev.log` en lugar de enviarse.
 - **Cambiar una contraseña o añadir un usuario:**
   1. Desde la carpeta del proyecto: `php tools/hash-password.php` → escribe la contraseña (no se ve; mínimo 8 caracteres).
@@ -174,3 +187,8 @@ tools/hash-password.php   # cifra una contraseña para acceso.json (php tools/ha
 - **2026-12-08** · Metro: cada etapa del trayecto de Transitous se guarda aparte (`{walk, points}`) y lo que se hace
   andando (hasta la estación, transbordos, hasta el destino) se pinta de puntos como "a pie". Las etapas vacías (transbordo
   en la misma estación) se saltan. Encuadre del mapa sin animación (a veces se quedaba a medias).
+- **2026-12-08** · Paso 2e (preparado): `Dockerfile` (php:8.4-apache, GD, rewrite, remoteip, Apache con usuario 1000),
+  `docker-compose.yml` como el de `operaciones` (sin puertos, red de NPM, secreto `cuaderno_env`, `./privado` → `/data`).
+  Correo por Brevo: la cuenta SMTP sale de `acceso.json` y va al secreto (`correo.env`); en `acceso.json` queda
+  `mail.from.<viaje>`. Probado en local con compose: IP real desde X-Forwarded-For en los dos registros, cookie Secure,
+  guardar estado, miniaturas, Transitous, el secreto se lee. Falta: probar en el NAS el envío real por Brevo.
