@@ -1,0 +1,35 @@
+{
+  "_instrucciones": "Copia este archivo como acceso.json (no lo subas a git). Genera cada passwordHash con: php tools/hash-password.php",
+  "siteName": "Cuaderno de viaje",
+  "siteUrl": "https://[tu-dominio]/[carpeta-de-la-web]",
+  "users": [
+    {
+      "user": "fran",
+      "passwordHash": "[PEGAR HASH]",
+      "role": "editor"
+    },
+    {
+      "user": "familia",
+      "passwordHash": "[PEGAR HASH]",
+      "role": "lector",
+      "trips": [
+        "nyc-2026"
+      ]
+    }
+  ],
+  "mail": {
+    "recoveryTo": "[correo donde recibir los enlaces]",
+    "smtpHost": "smtp.ionos.es",
+    "smtpPort": 587,
+    "smtpSecure": "tls",
+    "accounts": {
+      "nyc-2026": {
+        "from": "[cuenta-que-envia@tu-dominio]",
+        "smtpUser": "[cuenta-que-envia@tu-dominio]",
+        "smtpPass": "[CONTRASEÑA DEL CORREO]"
+      }
+    },
+    "devLog": false
+  },
+  "sessionDays": 30
+}

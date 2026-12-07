@@ -1,0 +1,169 @@
+# Cuaderno de viaje — CLAUDE.md
+
+Web para llevar el itinerario de un viaje (primero NYC, después cualquier otro). **El código es genérico:
+todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
+
+- Diseño completo y decisiones: `DISENO.md` (fuente de verdad del *qué*).
+- Este archivo: hoja de ruta, estado actual, *cómo* está hecho y *por qué*.
+- Especificación original: `documentos-origen/especificacion-original.md` (su punto 6 está sustituido por `DISENO.md`).
+- Datos de origen de NYC: `documentos-origen/guia-nueva-york-notebooklm.md` (sin revisar por el usuario; puede tener errores).
+
+## Forma de trabajar (pedida por el usuario)
+- Código limpio, ligero y escalable (pautas Karpathy): lo mínimo que resuelve lo pedido, sin funciones especulativas.
+- **Archivos pequeños y con una sola responsabilidad**, para poder arreglar algo sin leer un archivo enorme. Objetivo: ≤ ~150 líneas por archivo.
+- Sin *build steps*: HTML + CSS + JS (módulos ES) + PHP. Se despliega copiando archivos.
+- Se avanza por **subpasos**, y cada uno se revisa con el usuario antes de pasar al siguiente.
+- Actualizar este archivo al terminar cada subpaso.
+- Comentarios del código y textos de la interfaz en español.
+
+## Hoja de ruta
+| Paso | Qué | Estado |
+|---|---|---|
+| 1 | `trip.json` de NYC sacado de la guía (coordenadas vacías, las rellena el usuario) | ✅ hecho |
+| 2a | Web de consulta (frontend) con los datos del JSON | ✅ hecho |
+| 2b | Servidor PHP local: `state.php` (guardar en servidor), `route.php` (líneas que siguen las calles), fotos | ✅ hecho |
+| 2c | Login, sesiones, roles (editor/lector) y recuperación por correo | 🔧 en revisión |
+| 2d | Repositorio en GitHub (sincronizar con el NAS) | 🔧 en revisión |
+| 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | ⏳ |
+| 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | ⏳ |
+| 4 | Despliegue en 1and1/IONOS y pruebas en campo | ⏳ |
+
+## Estructura
+```text
+web/                      # lo público (raíz web)
+├── index.html            # esqueleto: cabecera, lista, mapa, pestañas del móvil
+├── login.html            # entrar y "¿Has olvidado la contraseña?" (js/login.js, css/login.css)
+├── robots.txt            # que no la indexen
+├── .htaccess             # direcciones bonitas (Apache): /nyc-2026/… se sirve como …?trip=nyc-2026
+├── api/
+│   ├── _auth.php         # sesión, roles, límite de intentos, cabecera anti-CSRF
+│   ├── _mail.php         # envío por SMTP (o a privado/correo-dev.log con devLog)
+│   ├── login.php, logout.php
+│   ├── recover.php       # enlace de acceso de un solo uso → siempre a mail.recoveryTo
+│   ├── magic.php         # abre la sesión con ese enlace (pide pulsar "Entrar")
+│   ├── _lib.php          # comunes: carpeta de datos (TRIP_DATA_DIR), viaje pedido, JSON, límites
+│   ├── trip.php          # GET trip.json + lista de fotos encontradas por nombre
+│   ├── state.php         # GET/POST state.json con rev (409 si otro guardó antes), flock y .bak
+│   ├── route.php         # tramos que siguen las calles (routing.openstreetmap.de) → routes.json
+│   └── photo.php         # miniaturas (400/1200 px) con GD, guardadas en fotos/.cache
+├── css/
+│   ├── base.css          # variables, tipografía, botones, chips
+│   ├── layout.css        # cabecera, columnas, móvil
+│   ├── cards.css         # tarjetas, alojamiento, notas, consejos
+│   └── map.css           # pines, panel de capas, ficha inferior
+├── js/
+│   ├── main.js           # arranque y rutas (#/dia/N, #/sin-asignar, #/cine, #/consejos)
+│   ├── api.js            # peticiones al servidor (solo transporte) + caché local del viaje
+│   ├── sync.js           # guardado del estado: copia local, cola sin conexión, combinación si hay 409
+│   ├── store.js          # datos combinados (trip + state), estado de pantalla (ui) y acciones
+│   ├── dom.js            # h() para crear elementos, búsqueda sin acentos, enlace a Google Maps
+│   ├── views/            # una vista por archivo: header, day, unassigned, media, advice, search,
+│   │                     # placeCard (tarjeta), parts (piezas compartidas), trips (pantalla "Viajes")
+│   └── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
+└── vendor/leaflet/       # Leaflet 1.9.4 copiado en local (funciona sin conexión)
+privado/                  # datos (fuera de la web en Docker; bloqueado con .htaccess en IONOS)
+├── acceso.example.json   # plantilla de usuarios y correo (el real, acceso.json, no va a git)
+└── trips/index.json, trips/nyc-2026/trip.json
+documentos-origen/        # especificación original, guía de NYC (NotebookLM) e imagen de referencia del estilo
+tools/hash-password.php   # cifra una contraseña para acceso.json (php tools/hash-password.php)
+```
+
+## Cómo está hecho (y por qué)
+- **Flujo de datos:** `main.js` carga el viaje → `store.init()` lo combina con el estado guardado → cada acción
+  (`toggleDone`, `moveTo`, `moveStep`, `setMode`, `closeDay`) guarda y llama a `emit()` → `render()` repinta
+  la cabecera, la lista y el mapa. *Por qué:* un solo camino para los cambios, sin frameworks.
+- **Se repinta entero** (lista y mapa) en cada cambio. *Por qué:* con menos de 100 lugares es instantáneo y evita
+  sincronizar trozos de la pantalla. El buscador se monta una sola vez para no perder el foco al escribir.
+- **`h()` en lugar de `innerHTML`:** el texto de los datos nunca se interpreta como HTML (evita inyecciones).
+  Los iconos del mapa usan HTML, pero solo con números, colores validados e iniciales saneadas.
+- **Cada lugar está en un solo sitio:** un día (`day: N`) o Sin asignar (`day: null`). Películas y Series son
+  etiquetas (`tags`), no categorías: se deducen de `media` del lugar.
+- **`state` solo guarda cambios** respecto a `trip.json` (ver `DISENO.md` §4).
+- **Guardado (sync.js):** cada acción de `store` apunta los ids tocados → `sync.save()` guarda copia local, añade los
+  ids a la cola `pendientes` y envía el estado entero con `baseRev`. Si el servidor responde 409, se combina: base del
+  servidor + lo pendiente de aquí, y se reintenta. Sin red, la cola espera al evento `online` o a la siguiente carga.
+  Aviso abajo: "N cambios sin guardar en el servidor". *Por qué:* sencillo, sin WebSockets, funciona en 1and1.
+- **Días que ya han pasado:** con `meta.startDate`, al abrir la web los lugares no tachados de esos días pasan a
+  Sin asignar (`postponedFrom`). Sin fecha, botón "Cerrar día".
+- **Mapa:** fondo de OpenStreetMap; con `map.tiles: "osm-light"` se aclara con un filtro CSS (`.tiles-light`). CARTO se descartó: ahora pide clave. Las líneas siguen las calles: `routes.js` pide al
+  servidor los tramos que faltan (de 8 en 8; 1 s entre llamadas al servicio gratuito), los suaviza (Chaikin) y los guarda
+  también en el navegador. Mientras faltan, recta tenue. Ferry/teleférico (`routing: none`): recta o `path`.
+- **Móvil:** por debajo de 900 px se ve una sola columna; las pestañas inferiores (Lista / Mapa / Consejos)
+  cambian `body[data-pane]`. Pulsar el nombre de un lugar con coordenadas abre el mapa centrado en él.
+- **Cada vista enciende su capa en el mapa:** un día → ese día; Sin asignar → puntos grises; Películas y Series → sus
+  etiquetas. El mapa se encuadra al cambiar de vista, y en el móvil cuando se abre la pestaña Mapa.
+- **Cada lugar sale una sola vez en el mapa**, con esta prioridad: día visible (círculo numerado) → etiqueta visible
+  (cuadrado con inicial) → Sin asignar (rombo turquesa, `--unassigned`). Antes era un punto gris y se confundía con el fondo.
+
+- **Login (2c):** todo `api/*` (salvo login/recover/magic) exige sesión; sin ella responde 401 y `api.js` manda a
+  `login.html?next=…`. Usuarios en `privado/acceso.json` (contraseñas con bcrypt), se releen en cada petición: quitar un
+  usuario lo echa al momento. Roles: `editor` cambia el estado; `lector` solo ve (la interfaz oculta casillas y botones,
+  y `state.php` responde 403). Los POST exigen la cabecera `X-Requested-With: cuaderno` (otra web no puede ponerla → CSRF).
+  5 fallos por usuario+IP → 15 min de bloqueo. *Por qué no se envía la contraseña:* habría que guardarla en claro; en su
+  lugar va un enlace de un solo uso (30 min, guardado como sha256 en `tokens.json`) a `mail.recoveryTo` (tu correo personal). El enlace se
+  escribe con `siteUrl`, no con la cabecera Host (que se puede falsear). "Salir" borra también la caché local.
+- **Registro de seguridad:** `audit()` (`_auth.php`) escribe con `error_log` una línea `[cuaderno] <suceso> user=… ip=…`
+  por cada login-ok, login-fallido, login-fallido-y-bloqueado, login-bloqueado, logout, recuperacion-enviada /
+  -limite / -usuario-desconocido, enlace-usado y enlace-invalido. Sale en la terminal de `php -S`, en `docker logs` y en los
+  registros de IONOS. Nunca se escriben contraseñas ni enlaces; el usuario se sanea porque viene del formulario.
+  ⚠ Paso 2e: detrás de un proxy (Caddy/Traefik) la IP real llega en `X-Forwarded-For`; hay que tomarla de ahí (solo si
+  viene del proxy), o el registro y el bloqueo por IP verán siempre la IP del proxy.
+
+- **Direcciones bonitas:** `/nyc-2026/css/base.css` → `css/base.css?trip=nyc-2026` (todo, incluida la API, recibe el
+  viaje por la dirección). *Por qué así:* la web usa rutas relativas, así que no hay que tocar el código y funciona en una
+  subcarpeta (IONOS). La copia local del viaje se guarda por la ruta de la página; el botón "Viajes" enlaza a `../<id>/`
+  si se está en una dirección bonita. `php -S` no lee `.htaccess`: en local se usa `?trip=`.
+
+## Desarrollo local
+- Revisión visual: Playwright (Chromium sin ventana) en la carpeta temporal de la sesión, con capturas de escritorio y móvil.
+- PHP 8.4 instalado en WSL. Servidor de pruebas: `cd web && PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080` → http://localhost:8080
+  (con varios procesos: si no, mientras `route.php` calcula rutas, las fotos y demás peticiones esperan).
+- Con otros datos: `TRIP_DATA_DIR=/ruta/a/datos php -S 127.0.0.1:8081` (`trip.php` lee esa variable).
+- Prueba con Apache (como IONOS, web en subcarpeta): contenedor `php:8.4-apache` con `a2enmod rewrite`, `web/` montada en
+  `/var/www/html/viajes` y los datos en `/var/www/html/privado` (su `.htaccess` da 403).
+- Login local: `privado/acceso.json` (no va a git) con `siteUrl: http://localhost:8080` y `mail.devLog: true`
+  → los correos de recuperación se escriben en `privado/correo-dev.log` en lugar de enviarse.
+- **Cambiar una contraseña o añadir un usuario:**
+  1. Desde la carpeta del proyecto: `php tools/hash-password.php` → escribe la contraseña (no se ve; mínimo 8 caracteres).
+  2. Copia el texto que empieza por `$2y$` en `passwordHash` del usuario en `privado/acceso.json`
+     (usuario nuevo: añade `{ "user": "…", "passwordHash": "…", "role": "editor" | "lector", "trips": ["nyc-2026"] }`).
+  3. Sube ese `acceso.json` al servidor (en Docker, a la carpeta de datos montada). Vale al momento, sin reiniciar nada.
+  Borrar un usuario del archivo lo echa en su siguiente petición.
+- Estado en `privado/trips/<id>/state.json` (+ `.bak`); rutas en `routes.json` (se puede borrar: se recalcula).
+
+## Registro
+- **2026-12-07** · Diseño (`DISENO.md` + lienzo de pantallas) aprobado por partes. Decisiones: motor genérico +
+  JSON por viaje, `trip.json`/`state.json` separados, Sin asignar como único "hogar" sin día, líneas automáticas
+  que siguen las calles (OSM, guardadas en `routes.json`), Google Maps solo para el botón de navegar, fotos por
+  nombre (`fotos/<id-del-lugar>.jpg`), login con roles y recuperación por enlace a `mail.recoveryTo` (tu correo personal).
+- **2026-12-07** · Paso 1: `trip.json` de NYC (72 lugares, 52 títulos, 52 consejos en 11 temas).
+- **2026-12-07** · Paso 2a: web de consulta escrita (≈900 líneas en 19 archivos). Revisada con capturas: corregidos el fondo
+  (CARTO pedía clave → OSM aclarado), el panel de capas, el encuadre al cambiar de vista, las capas por vista y la pestaña
+  inferior activa. Pendiente de revisión por el usuario.
+- **2026-12-07** · Buscador plegado tras una lupa (pedido por el usuario): se despliega al pulsarla y, al cerrarla o
+  cambiar de vista, se borra la búsqueda. En el móvil la cabecera queda en dos filas (título + lupa, días).
+- **2026-12-07** · Corregido: números de parada repetidos. "Pasar a Sin Asignar" dejaba huecos (2, 4, 5) y el lugar que
+  entraba recibía un número existente. Ahora `store.renumber()` deja el día numerado 1…N tras cada mover o cerrar día.
+  Sin asignar → rombo turquesa en el mapa.
+- **2026-12-07** · "Pasar a Sin Asignar" se puede usar varias veces: sale siempre que el día tenga lugares sin tachar.
+  `closedDays` solo evita que el cierre automático repita un día.
+- **2026-12-07** · Paso 2b: `state.php` (rev + 409 + flock + .bak), `sync.js` (cola sin conexión y combinación),
+  `route.php` + `routes.js` (líneas por calles, suavizadas, guardadas), fotos por nombre con miniaturas. Probado con
+  dos navegadores a la vez, sin conexión y con fotos de prueba. Pendiente de revisión por el usuario.
+- **2026-12-07** · Paso 2b revisado por el usuario (los datos quedan guardados).
+- **2026-12-07** · Paso 2c: login, sesiones de 30 días, roles editor/lector, bloqueo por intentos, recuperación por enlace
+  (SMTP IONOS o `correo-dev.log`). Probado con curl y Playwright: 401 → login → vuelve a la página, contraseña mala,
+  bloqueo al 6.º intento, lector sin controles y 403 al guardar, salir borra la caché, enlace válido/gastado/caducado,
+  máximo 3 correos por hora. Añadido `audit()` (registro de seguridad, probado). Pendiente de revisión por el usuario.
+- **2026-12-07** · Líneas: el color sigue siendo el del día; el transporte se distingue por la forma (a pie = puntos
+  `dash "1 8"`, metro = continua gorda, ferry = rayas). Decidido: metro por Transitous si se puede, si no recta.
+- **2026-12-07** · Botón "Viajes" en la cabecera: pantalla completa con los viajes de `trips/index.json` que puede ver el
+  usuario (`trip.php` los manda en `trips`), el abierto marcado; "← Volver" o Esc la cierra. Un solo subdominio para
+  todos los viajes (`?trip=<id>`), decidido con el usuario.
+- **2026-12-07** · Direcciones bonitas (`web/.htaccess`). Probado en Apache con la web en subcarpeta: `/viajes/japon-2027/`
+  → login → vuelve al viaje, cambio a `../nyc-2026/`, recuperación con el viaje correcto, `privado/` → 403.
+  Decidido: el repositorio de GitHub será público (licencia MIT) para poder usar Transitous.
+- **2026-12-07** · Paso 2d: repositorio git. En GitHub (público, MIT) **solo el código**: `documentos-origen/` y todo
+  `privado/` salvo `.htaccess` y `acceso.example.json` quedan fuera (`.gitignore`). *Por qué:* el usuario no quiere repos
+  privados en GitHub; los datos se copian a mano hasta tener un servidor git propio. Correos reales sustituidos por
+  genéricos en la documentación (los de verdad solo en `acceso.json`).

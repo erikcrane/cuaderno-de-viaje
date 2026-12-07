@@ -1,0 +1,6 @@
+# En GitHub (público) solo va el código. Los datos de los viajes y los documentos de origen se copian
+# a mano entre ordenadores y servidores (DISENO.md §9).
+documentos-origen/
+privado/*
+!privado/.htaccess
+!privado/acceso.example.json

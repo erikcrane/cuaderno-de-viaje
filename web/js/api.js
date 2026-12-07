@@ -1,0 +1,51 @@
+// Peticiones al servidor (api/*.php). Solo transporta datos: qué guardar y cuándo lo decide sync.js.
+
+const query = (tripId) => `?trip=${encodeURIComponent(tripId)}`;
+
+// Los POST llevan X-Requested-With: el servidor rechaza los que no la traen (los de otras webs).
+// Sin sesión (401) se va a la página de inicio de sesión y se vuelve aquí después.
+async function request(url, body) {
+  const options = body === undefined
+    ? { cache: 'no-store' }
+    : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'cuaderno' }, body: JSON.stringify(body) };
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    location.href = `login.html?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
+    throw new Error('sin sesión');
+  }
+  if (!res.ok && res.status !== 409) throw new Error(`el servidor respondió ${res.status}`);
+  return { status: res.status, data: await res.json() };
+}
+
+// El viaje se guarda también en el navegador para poder abrir la web sin conexión.
+// Sin ?trip= (viaje por defecto o dirección bonita /nyc-2026/) la copia se guarda por la ruta de la página.
+export async function loadTrip(tripId) {
+  const cacheKey = `cuaderno:trip:${tripId || location.pathname}`;
+  try {
+    const { data } = await request(`api/trip.php${tripId ? query(tripId) : ''}`);
+    localStorage.setItem(cacheKey, JSON.stringify(data));
+    return data;
+  } catch (err) {
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) return JSON.parse(cached);
+    throw err;
+  }
+}
+
+export const fetchState = async (tripId) => (await request(`api/state.php${query(tripId)}`)).data;
+
+// Devuelve { status: 200, data: { rev } } o { status: 409, data: { state } } si otro dispositivo guardó antes.
+export const postState = (tripId, baseRev, state) => request(`api/state.php${query(tripId)}`, { baseRev, state });
+
+export const fetchRoutes = async (tripId) => (await request(`api/route.php${query(tripId)}`)).data;
+
+export const computeRoutes = async (tripId, keys) => (await request(`api/route.php${query(tripId)}`, { keys })).data;
+
+// Cierra la sesión y borra la copia local de los viajes (por si el dispositivo es prestado).
+export async function logout() {
+  await request('api/logout.php', {}).catch(() => {});
+  Object.keys(localStorage).filter((k) => k.startsWith('cuaderno:')).forEach((k) => localStorage.removeItem(k));
+  location.href = 'login.html';
+}
+
+export const photoUrl = (tripId, file, size) => `api/photo.php${query(tripId)}&file=${encodeURIComponent(file)}&size=${size}`;
