@@ -229,7 +229,7 @@ entrega PHP, y solo si hay una sesión válida. HTML, CSS y JS sí son públicos
   "siteName": "Cuaderno de viaje",
   "siteUrl": "https://tu-dominio/viajes",
   "users": [
-    { "user": "viajero",    "passwordHash": "$2y$12$…", "role": "editor" },
+    { "user": "viajero", "passwordHash": "$2y$12$…", "role": "editor" },
     { "user": "invitado", "passwordHash": "$2y$12$…", "role": "lector", "trips": ["nyc-2026"] }
   ],
   "mail": {
@@ -311,14 +311,14 @@ se pide el login y después se envían.
 
 El mismo código sirve para los dos sitios. Solo cambia dónde están los datos.
 
-### Servidor propio con Docker (servidor + el proxy inverso)
+### Servidor propio con Docker (detrás de un proxy inverso)
 ```text
 Dockerfile                # php:8.4-apache + GD, mod_rewrite y mod_remoteip; copia web/ en la imagen
 docker/apache.conf        # IP real desde X-Forwarded-For (solo de redes privadas) y registro con %a
 docker-compose.yml        # contenedor "cuaderno", sin puertos; ./privado → /data; secreto cuaderno_env
 ```
 - `TRIP_DATA_DIR=/data` (en el `Dockerfile`). Apache atiende con el usuario 1000: `privado/` debe ser suyo.
-- HTTPS en el proxy inverso: `viajes.example.com` → `cuaderno:80` en la misma red de Docker, Let's Encrypt.
+- HTTPS en el proxy inverso: el dominio → `cuaderno:80` en la misma red de Docker, Let's Encrypt.
 - Registros (peticiones con la IP real, errores y `[cuaderno]` de seguridad): `docker logs cuaderno`.
 - Copia de seguridad: basta con copiar la carpeta `privado/` del servidor.
 
