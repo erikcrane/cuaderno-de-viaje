@@ -124,8 +124,7 @@ Abre http://localhost:8080. El servidor de pruebas de PHP no lee `.htaccess`, as
 
 ## 5. Docker (servidor propio con proxy inverso)
 
-El contenedor no publica puertos. Está pensado para ir detrás de un proxy inverso que ponga el HTTPS (por ejemplo,
-Nginx Proxy Manager) en la misma red de Docker.
+El contenedor no publica puertos. Está pensado para ir detrás de un proxy inverso que ponga el HTTPS en la misma red de Docker.
 
 1. `git clone` del repositorio en el servidor.
 2. Copia dentro tu carpeta `privado/`, con `siteUrl` en la dirección pública y `devLog: false`, y tu `correo.env`.

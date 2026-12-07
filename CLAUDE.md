@@ -108,20 +108,21 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   por cada login-ok, login-fallido, login-fallido-y-bloqueado, login-bloqueado, logout, recuperacion-enviada /
   -limite / -usuario-desconocido, enlace-usado y enlace-invalido. Sale en la terminal de `php -S`, en `docker logs` y en los
   registros de IONOS. Nunca se escriben contraseñas ni enlaces; el usuario se sanea porque viene del formulario.
-  Detrás de NPM la IP real la pone `mod_remoteip` (ver "Despliegue en el NAS").
+  Detrás del proxy la IP real la pone `mod_remoteip` (ver "Despliegue en el NAS").
 
 - **Direcciones bonitas:** `/nyc-2026/css/base.css` → `css/base.css?trip=nyc-2026` (todo, incluida la API, recibe el
   viaje por la dirección). *Por qué así:* la web usa rutas relativas, así que no hay que tocar el código y funciona en una
   subcarpeta (IONOS). La copia local del viaje se guarda por la ruta de la página; el botón "Viajes" enlaza a `../<id>/`
   si se está en una dirección bonita. `php -S` no lee `.htaccess`: en local se usa `?trip=`.
 
-## Despliegue en el NAS (QNAP + Nginx Proxy Manager)
-Igual que el proyecto `operaciones`: contenedor `cuaderno` sin puertos, NPM llega por la red de Docker.
+## Despliegue en el NAS (Docker detrás de un proxy inverso)
+Igual que el proyecto `operaciones`: contenedor `cuaderno` sin puertos, el proxy llega por la red de Docker.
+Dominio, NAS y usuarios reales: solo en la memoria local de Claude y en `privado/` (no en este repositorio público).
 1. `git clone https://github.com/erikcrane/cuaderno-de-viaje.git` en el NAS.
-2. Copiar a mano dentro: `privado/` (con `acceso.json`: `siteUrl: "https://viajes.erikcrane.com"`, `mail.devLog: false`)
+2. Copiar a mano dentro: `privado/` (con `acceso.json`: `siteUrl` con la dirección pública, `mail.devLog: false`)
    y `correo.env` (de `correo.env.ejemplo`, con el login y la clave SMTP de Brevo). `chown -R 1000:1000 privado correo.env`.
-3. En `docker-compose.yml`, descomentar `networks` y poner la red de NPM. `docker compose up -d --build`.
-4. NPM: `viajes.erikcrane.com` → `cuaderno`, puerto 80, Let's Encrypt + Force SSL.
+3. En `docker-compose.yml`, descomentar `networks` y poner la red del proxy. `docker compose up -d --build`.
+4. En el proxy: el dominio → `cuaderno`, puerto 80, Let's Encrypt + forzar HTTPS.
 5. Actualizar: `git pull && docker compose up -d --build`. Registros: `docker logs cuaderno`.
 *Por qué así:* la cuenta SMTP va como secreto (no queda en la imagen ni en `docker inspect`); la IP real del visitante la
 pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), así el bloqueo por intentos funciona.
@@ -188,7 +189,7 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   andando (hasta la estación, transbordos, hasta el destino) se pinta de puntos como "a pie". Las etapas vacías (transbordo
   en la misma estación) se saltan. Encuadre del mapa sin animación (a veces se quedaba a medias).
 - **2026-12-08** · Paso 2e (preparado): `Dockerfile` (php:8.4-apache, GD, rewrite, remoteip, Apache con usuario 1000),
-  `docker-compose.yml` como el de `operaciones` (sin puertos, red de NPM, secreto `cuaderno_env`, `./privado` → `/data`).
+  `docker-compose.yml` como el de `operaciones` (sin puertos, red del proxy, secreto `cuaderno_env`, `./privado` → `/data`).
   Correo por Brevo: la cuenta SMTP sale de `acceso.json` y va al secreto (`correo.env`); en `acceso.json` queda
   `mail.from.<viaje>`. Probado en local con compose: IP real desde X-Forwarded-For en los dos registros, cookie Secure,
   guardar estado, miniaturas, Transitous, el secreto se lee. Falta: probar en el NAS el envío real por Brevo.

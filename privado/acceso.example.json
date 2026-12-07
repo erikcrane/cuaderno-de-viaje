@@ -4,12 +4,12 @@
   "siteUrl": "https://[tu-dominio]/[carpeta-de-la-web]",
   "users": [
     {
-      "user": "fran",
+      "user": "viajero",
       "passwordHash": "[PEGAR HASH]",
       "role": "editor"
     },
     {
-      "user": "familia",
+      "user": "invitado",
       "passwordHash": "[PEGAR HASH]",
       "role": "lector",
       "trips": [

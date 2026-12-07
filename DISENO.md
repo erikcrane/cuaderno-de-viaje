@@ -229,8 +229,8 @@ entrega PHP, y solo si hay una sesión válida. HTML, CSS y JS sí son públicos
   "siteName": "Cuaderno de viaje",
   "siteUrl": "https://tu-dominio/viajes",
   "users": [
-    { "user": "fran",    "passwordHash": "$2y$12$…", "role": "editor" },
-    { "user": "familia", "passwordHash": "$2y$12$…", "role": "lector", "trips": ["nyc-2026"] }
+    { "user": "viajero", "passwordHash": "$2y$12$…", "role": "editor" },
+    { "user": "invitado", "passwordHash": "$2y$12$…", "role": "lector", "trips": ["nyc-2026"] }
   ],
   "mail": {
     "recoveryTo": "tu-correo@gmail.com",
@@ -240,7 +240,7 @@ entrega PHP, y solo si hay una sesión válida. HTML, CSS y JS sí son públicos
   "sessionDays": 30
 }
 ```
-- El correo de recuperación se envía **siempre a `mail.recoveryTo`** (tu correo personal), sea cual sea el usuario que lo pide. Si lo pide el usuario "familia", te llega a ti y tú le das acceso.
+- El correo de recuperación se envía **siempre a `mail.recoveryTo`** (tu correo personal), sea cual sea el usuario que lo pide. Si lo pide el usuario "invitado", te llega a ti y tú le das acceso.
 - El remitente es el del viaje (`mail.from.<id>`; para NYC, viaje_nyc@tu-dominio). El viaje sale de la URL de la página de login.
 - **La cuenta SMTP no está aquí** sino en un archivo aparte con formato `.env` (plantilla `correo.env.ejemplo`), igual
   que en el proyecto `operaciones`: en Docker es el secreto `cuaderno_env` (`/run/secrets/cuaderno_env`, no queda en la
@@ -311,14 +311,14 @@ se pide el login y después se envían.
 
 El mismo código sirve para los dos sitios. Solo cambia dónde están los datos.
 
-### Servidor propio con Docker (QNAP + Nginx Proxy Manager, como `operaciones`)
+### Servidor propio con Docker (detrás de un proxy inverso, como `operaciones`)
 ```text
 Dockerfile                # php:8.4-apache + GD, mod_rewrite y mod_remoteip; copia web/ en la imagen
 docker/apache.conf        # IP real desde X-Forwarded-For (solo de redes privadas) y registro con %a
 docker-compose.yml        # contenedor "cuaderno", sin puertos; ./privado → /data; secreto cuaderno_env
 ```
 - `TRIP_DATA_DIR=/data` (en el `Dockerfile`). Apache atiende con el usuario 1000: `privado/` debe ser suyo.
-- HTTPS en Nginx Proxy Manager: `viajes.erikcrane.com` → `cuaderno:80` en la misma red de Docker, Let's Encrypt.
+- HTTPS en el proxy inverso: el dominio → `cuaderno:80` en la misma red de Docker, Let's Encrypt.
 - Registros (peticiones con la IP real, errores y `[cuaderno]` de seguridad): `docker logs cuaderno`.
 - Copia de seguridad: basta con copiar la carpeta `privado/` del servidor.
 

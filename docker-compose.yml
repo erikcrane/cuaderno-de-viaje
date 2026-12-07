@@ -12,12 +12,12 @@ services:
       # Datos del viaje (acceso.json, trips/…, sesiones…): la carpeta privado/ copiada a mano.
       # Debe poder escribir en ella el usuario 1000 (con el que atiende Apache): chown -R 1000:1000 privado
       - ./privado:/data
-    # Sin "ports": Nginx Proxy Manager está en la misma red de Docker y llega directamente al contenedor.
-    # En NPM: dominio viajes.erikcrane.com, Forward Hostname "cuaderno" (el container_name), Forward Port 80,
-    # certificado SSL de Let's Encrypt y "Force SSL". Para meter el contenedor en la red de NPM, descomenta
+    # Sin "ports": el proxy inverso (el que pone el HTTPS) está en la misma red de Docker y llega directamente.
+    # En el proxy: tu dominio → host "cuaderno" (el container_name), puerto 80,
+    # certificado SSL de Let's Encrypt y forzar HTTPS. Para meter el contenedor en la red del proxy, descomenta
     # estas líneas y las del final, y pon el nombre de esa red:
     # networks:
-    #   - npm
+    #   - proxy
 
 # Cuenta SMTP (formato de correo.env.ejemplo). No va en la imagen: Docker monta el archivo al arrancar.
 # Debe poder leerlo el usuario 1000. En Portainer, pon aquí la ruta absoluta del archivo en el servidor.
@@ -25,8 +25,8 @@ secrets:
   cuaderno_env:
     file: ./correo.env
 
-# La red de Nginx Proxy Manager (ya existe, la crea NPM): pon su nombre real.
+# La red del proxy inverso (ya existe): pon su nombre real.
 # networks:
-#   npm:
+#   proxy:
 #     external: true
-#     name: NOMBRE_DE_LA_RED_DE_NPM
+#     name: NOMBRE_DE_LA_RED_DEL_PROXY
