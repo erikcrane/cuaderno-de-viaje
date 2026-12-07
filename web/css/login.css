@@ -1,0 +1,10 @@
+/* Página de inicio de sesión (y del enlace de recuperación). */
+.login-page { display: grid; place-items: center; min-height: 100%; padding: 20px; background: var(--ink); }
+.login-card { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; padding: 28px 24px; border-radius: 14px; background: var(--paper); }
+.login-card h1 { font-size: 22px; padding-bottom: 10px; border-bottom: 4px solid var(--accent); }
+.login-card label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.login-card input:not([type=checkbox]) { min-height: 44px; padding: 8px 12px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font-size: 16px; }
+.login-card .login-row { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.login-card .btn { min-height: 44px; font-size: 15px; }
+.login-message { margin: 0; font-size: 13px; color: #8A2B0E; }
+.login-message.ok { color: #1E6B45; }

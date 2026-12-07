@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Entrar · Cuaderno de viaje</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/login.css">
+  <script type="module" src="js/login.js"></script>
+</head>
+<body class="login-page">
+  <form id="login" class="login-card">
+    <h1>Cuaderno de viaje</h1>
+    <label>Usuario <input name="user" autocomplete="username" required></label>
+    <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="login-row"><input name="remember" type="checkbox" checked> Recordarme 30 días</label>
+    <button class="btn primary">Entrar</button>
+    <p id="message" class="login-message" role="alert"></p>
+    <button id="forgot" type="button" class="link">¿Has olvidado la contraseña?</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cuaderno de viaje</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/map.css">
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-pane="list">
+  <header id="top" class="top"></header>
+  <main class="panes">
+    <section id="list" class="pane pane-list" aria-label="Itinerario"></section>
+    <section id="map-pane" class="pane pane-map" aria-label="Mapa"><div id="map"></div></section>
+  </main>
+  <div id="sync-status" class="sync-status" role="status" hidden></div>
+  <nav class="bottom-nav" aria-label="Secciones">
+    <button type="button" data-go="list">Lista</button>
+    <button type="button" data-go="map">Mapa</button>
+    <button type="button" data-go="advice">Consejos</button>
+  </nav>
+</body>
+</html>

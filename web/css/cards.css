@@ -1,0 +1,39 @@
+/* Tarjetas de lugar, alojamiento, notas, títulos de cine y consejos. */
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.card.done { background: #F0EDE4; }
+.card.done .name { text-decoration: line-through; color: var(--muted); }
+.card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.name { border: 0; padding: 0; background: none; text-align: left; font-weight: 600; font-size: 16px; }
+.meta, .desc { margin: 0; font-size: 13px; color: var(--muted); }
+
+.check { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.check .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 700; font-size: 13px; }
+.check input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+
+.chips { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-media { padding: 1px 7px; border-radius: 4px; font-size: 11px; background: var(--soft); border-left: 3px solid var(--c, transparent); }
+
+.notes summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.notes ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.actions select { min-height: 32px; padding: 0 6px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font-size: 13px; }
+
+.stay { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.stay > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stay-icon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--accent); font-size: 20px; }
+.close-day { align-self: flex-start; }
+.card-photo { width: 72px; height: 72px; flex: none; object-fit: cover; border-radius: 8px; }
+.stay-photo { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: 50%; }
+
+.title-block, .advice { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 10px 12px; margin-bottom: 6px; }
+.title-block summary, .advice summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.title-block summary .muted { flex: none; }
+.title-block ul, .advice ul, .advice-list { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.note { font-size: 12px; color: var(--muted); font-style: italic; }
+
+@media (max-width: 899px) {
+  .check input { width: 28px; height: 28px; }
+  .actions select, .actions .btn { min-height: 40px; }
+}
