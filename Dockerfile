@@ -20,3 +20,5 @@ RUN groupadd -g 1000 cuaderno && useradd -u 1000 -g 1000 -M -s /usr/sbin/nologin
 ENV APACHE_RUN_USER=cuaderno \
     APACHE_RUN_GROUP=cuaderno \
     TRIP_DATA_DIR=/data
+# Lo que cree la web en /data (estado, rutas, sesiones…) sale solo para el usuario 1000: archivos 600, carpetas 700.
+RUN echo 'umask 077' >> /etc/apache2/envvars
