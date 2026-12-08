@@ -27,9 +27,9 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | ✅ (falta probar el correo por Brevo) |
 | 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | 🔧 en curso |
 | 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho |
-| 3b | Coordenadas: lista de lugares sin ellas, pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps | ✅ hecho, pendiente de revisión |
-| 3c | Lugares: crear, editar y borrar | ⏳ |
-| 3d | Alojamiento y días (añadir, quitar, renombrar, reordenar) | ⏳ |
+| 3b | Coordenadas: pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps (ahora dentro de cada ficha) | ✅ hecho |
+| 3c | Lugares: cada lugar en una ficha completa (con sus coordenadas); crear con +, cambiar y borrar. Alojamiento en Datos generales | ✅ hecho, pendiente de revisión |
+| 3d | Días (añadir, quitar, renombrar, reordenar) | ⏳ |
 | 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏳ |
 | 3f | Fotos desde la web: **por decidir** (quizá basta con copiarlas a `fotos/` con el nombre del lugar) | ⏳ |
 | 3g | JSON en bruto, restaurar versión anterior, nuevo viaje / duplicar | ⏳ |
@@ -70,7 +70,8 @@ web/                      # lo público (raíz web)
 │   │                     # placeCard (tarjeta), parts (piezas compartidas), trips (pantalla "Viajes")
 │   ├── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
 │   └── editor/           # editor (vista #/editar y sus secciones), save (guardar el viaje), general (datos generales),
-│                         # coords (coordenadas) y parseCoords (leer lo que se pega de Google Maps)
+│                         # places (lista de lugares), placeForm (ficha de un lugar), coordField (campo de coordenadas),
+│                         # parseCoords (leer lo que se pega de Google Maps) y fields (piezas de formulario comunes)
 └── vendor/leaflet/       # Leaflet 1.9.4 copiado en local (funciona sin conexión)
 privado/                  # datos (fuera de la web en Docker; bloqueado con .htaccess en IONOS)
 ├── acceso.example.json   # plantilla de usuarios y correo (el real, acceso.json, no va a git)
@@ -133,10 +134,17 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   (las últimas 20) y sube `rev` (dentro de `trip.json`). Si otro editor guardó antes (409) no se combina: se carga su
   versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). El editor nunca toca
   día ni orden: eso sigue en `state.json`. Mientras el viaje no cambie, la vista Editar no se repinta (no borra lo escrito).
-- **Coordenadas (3b):** se pinchan en el mapa, se arrastra el pin rojo o se pega lo de Google Maps (texto `lat, lng`,
-  enlace con `!3d…!4d…` = el sitio exacto, o `@lat,lng` = centro de la vista; los enlaces cortos no llevan coordenadas).
-  Cada punto se guarda al momento y, si el lugar no tenía, pasa solo al siguiente sin coordenadas. El mapa sabe de esto
-  solo por `map.setPicker(fn)` (pinchar) y `store.ui.pin` (pin arrastrable); `editor.js` los quita al cambiar de vista.
+- **El editor se organiza por cosas, no por datos** (pedido por el usuario): Datos generales (con el alojamiento) y
+  Lugares, donde cada lugar se edita entero en una ficha. Antes había una sección "Coordenadas" aparte: descartada.
+- **Coordenadas (`coordField.js`):** campo de la ficha que se rellena pinchando en el mapa (cursor de cruz), arrastrando
+  el pin rojo o pegando lo de Google Maps (texto `lat, lng`, enlace con `!3d…!4d…` = el sitio exacto, o `@lat,lng` =
+  centro de la vista; los enlaces cortos no llevan coordenadas). No guarda: se guarda con el botón de la ficha. El mapa
+  sabe de esto solo por `map.setPicker(fn)` y `store.ui.pin`; `editor.js` los quita al pintar una vista nueva y el campo
+  los vuelve a poner (solo hay un campo visible a la vez).
+- **Lugares (3c):** el id se crea del nombre al crear el lugar (sin acentos, con `-2` si ya existe) y no se cambia
+  después, porque es el nombre de su foto. Un lugar nuevo empieza en Sin asignar o al final del día elegido (`day`/`order`
+  en `trip.json`); después el día y el orden siguen yendo a `state.json`. Al borrar uno de un día, `store.tidyDay()`
+  renumera ese día; lo que quede en `state.json` del lugar borrado se ignora.
 - **Caché:** `web/.htaccess` pone `Cache-Control: no-cache` al HTML, JS y CSS (el navegador pregunta y recibe 304 si no
   cambió). *Por qué:* tras actualizar, la caché del navegador o del proxy servía el JS viejo. En el proxy (NPM), sin
   "Cache Assets".
@@ -240,3 +248,11 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
 - **2026-12-08** · 3b: sección Coordenadas (pinchar, arrastrar el pin, pegar coordenadas o enlace de Google Maps, botón
   "Buscar en Google Maps", pasa solo al siguiente sin coordenadas, "Quitar"). Probado con Playwright (10 textos de
   ejemplo, pegar, pinchar, arrastrar, enlace corto, salir del editor). Pendiente de revisión por el usuario.
+- **2026-12-08** · 3c: sección Lugares (buscador, crear, cambiar y borrar; zona con sugerencias, consejos y avisos uno
+  por línea, modo de llegada, sin ubicación, foto de internet, películas y series con su escena, día inicial).
+  "Colocar en el mapa" abre Coordenadas con ese lugar. Piezas de formulario comunes en `editor/fields.js`. Probado con
+  Playwright.
+- **2026-12-08** · Replanteado con el usuario: sin sección Coordenadas; las coordenadas van dentro de cada ficha
+  (`coordField.js`: pegar, pinchar en el mapa con la cruz, arrastrar el pin) y se guardan con la ficha. La lista de
+  lugares marca "sin coordenadas". Alojamiento (nombre, dirección, coordenadas) en Datos generales. Probado con
+  Playwright. Pendiente de revisión por el usuario.

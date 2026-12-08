@@ -1,18 +1,20 @@
-// Editor · Datos generales: título, destino, fecha de inicio, zona horaria, moneda, color y vista inicial del mapa.
-import { h } from '../dom.js';
+// Editor · Datos generales: título, destino, fecha de inicio, zona horaria, moneda, color, vista inicial del mapa
+// y alojamiento (nombre, dirección y coordenadas, que se pegan o se pinchan en el mapa).
+import { h, mapsUrl } from '../dom.js';
 import * as store from '../store.js';
 import { getView } from '../map/map.js';
 import { saveTrip } from './save.js';
+import { field, input, orNull, notice } from './fields.js';
+import { coordField } from './coordField.js';
 
-// Se crea una vez: al guardar se repinta el formulario y el aviso tiene que seguir viéndose.
-const message = h('p', { class: 'form-message', role: 'status' });
-const field = (label, input, help) => h('label', { class: 'field' }, h('span', {}, label), input, help && h('small', {}, help));
+const message = notice();
 
 export function renderGeneral() {
-  const { meta, map } = store.getTrip();
-  message.textContent = '';
+  const { meta, map, accommodation } = store.getTrip();
+  const home = accommodation || {};
+  const coords = coordField(home.lat, home.lng, mapsUrl({ name: home.name, address: home.address }, meta.destination));
+  message.say('');
   const view = { center: map.center, zoom: map.zoom };
-  const input = (name, value, attrs = {}) => h('input', { name, value: value ?? '', ...attrs });
   const zones = h('datalist', { id: 'zonas' }, Intl.supportedValuesOf('timeZone').map((z) => h('option', { value: z })));
   const where = h('span', { class: 'muted' }, viewText(view));
 
@@ -30,6 +32,10 @@ export function renderGeneral() {
         Object.assign(view, getView());
         where.textContent = viewText(view);
       } }, 'Usar lo que se ve ahora en el mapa')),
+    h('h2', {}, 'Alojamiento'),
+    field('Nombre', input('homeName', home.name)),
+    field('Dirección', input('homeAddress', home.address)),
+    coords.el,
     h('div', { class: 'form-actions' }, h('button', { class: 'btn primary' }, 'Guardar'), message),
   );
   return form;
@@ -37,7 +43,9 @@ export function renderGeneral() {
   async function submit(e) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
-    message.textContent = 'Guardando…';
+    const ll = coords.read();
+    if (!ll) return message.say('Las coordenadas del alojamiento no son válidas.', true);
+    message.say('Guardando…');
     const problem = await saveTrip((trip) => {
       Object.assign(trip.meta, {
         title: f.title.trim(),
@@ -48,9 +56,9 @@ export function renderGeneral() {
         theme: { ...trip.meta.theme, accent: f.accent },
       });
       Object.assign(trip.map, view);
+      trip.accommodation = { ...trip.accommodation, name: orNull(f.homeName), address: orNull(f.homeAddress), lat: ll[0], lng: ll[1] };
     });
-    message.textContent = problem || 'Guardado.';
-    message.classList.toggle('error', Boolean(problem));
+    message.say(problem || 'Guardado.', Boolean(problem));
   }
 }
 
