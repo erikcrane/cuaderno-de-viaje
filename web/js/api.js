@@ -13,13 +13,17 @@ async function request(url, body) {
     location.href = `login.html?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
     throw new Error('sin sesión');
   }
-  if (!res.ok && res.status !== 409) throw new Error(`el servidor respondió ${res.status}`);
-  return { status: res.status, data: await res.json() };
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok && res.status !== 409) throw Object.assign(new Error(data.error || `el servidor respondió ${res.status}`), { data });
+  return { status: res.status, data };
 }
 
 // El viaje se guarda también en el navegador para poder abrir la web sin conexión.
 // Sin ?trip= (viaje por defecto o dirección bonita /nyc-2026/) la copia se guarda por la ruta de la página.
-export async function loadTrip(tripId) {
+let openedWith; // el ?trip= con el que se abrió la página (para volver a cargarlo igual tras guardar)
+
+export async function loadTrip(tripId = openedWith) {
+  openedWith = tripId;
   const cacheKey = `cuaderno:trip:${tripId || location.pathname}`;
   try {
     const { data } = await request(`api/trip.php${tripId ? query(tripId) : ''}`);
@@ -31,6 +35,10 @@ export async function loadTrip(tripId) {
     throw err;
   }
 }
+
+// Guarda el viaje (editor). { status: 200, data: { rev } } o { status: 409, data: { trip } } si otro guardó antes.
+// Si no es válido, lanza un error con data.errors (la lista que da el servidor).
+export const saveTrip = (trip) => request(`api/trip.php${query(trip.meta.id)}`, { baseRev: trip.rev ?? 0, trip });
 
 export const fetchState = async (tripId) => (await request(`api/state.php${query(tripId)}`)).data;
 

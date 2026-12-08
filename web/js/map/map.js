@@ -25,6 +25,12 @@ export function init(el) {
   loadRoutes(store.getTrip().meta.id, update).then(update);
 }
 
+// Centro y zoom que se ven ahora (el editor los usa como vista inicial del viaje).
+export function getView() {
+  const c = map.getCenter();
+  return { center: [+c.lat.toFixed(5), +c.lng.toFixed(5)], zoom: map.getZoom() };
+}
+
 export const requestFit = () => { needsFit = true; };
 
 export const refreshSize = () => setTimeout(() => {

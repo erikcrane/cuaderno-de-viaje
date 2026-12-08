@@ -29,7 +29,8 @@ privado/                     ← junto a web/ (en Docker se monta en /data)
 ```
 
 El servidor crea solo el resto: `state.json` (lo marcado y movido), `routes.json` (rutas ya calculadas; se puede
-borrar), `sesiones/`, `intentos/`, `tokens.json` y, en pruebas, `correo-dev.log`.
+borrar), `historial/` (copias de `trip.json` al guardar desde el editor; las últimas 20), `sesiones/`, `intentos/`,
+`tokens.json` y, en pruebas, `correo-dev.log`.
 
 ## 1. Usuarios y acceso: `privado/acceso.json`
 

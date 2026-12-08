@@ -31,6 +31,11 @@ export function init(tripData, savedState) {
 }
 
 export const getTrip = () => trip;
+// El editor guardó el viaje: se usa el nuevo (el estado guardado no cambia).
+export function setTrip(newTrip) {
+  trip = newTrip;
+  emit();
+}
 export const canEdit = () => trip.viewer?.role === 'editor'; // el rol lector solo puede mirar
 export const onChange = (fn) => listeners.push(fn);
 export const emit = () => listeners.forEach((fn) => fn());

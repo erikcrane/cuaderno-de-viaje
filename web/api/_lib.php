@@ -31,10 +31,10 @@ function writeJson(string $file, $data): void
 }
 
 // Cuerpo JSON de un POST, con límite de tamaño.
-function readBody(): array
+function readBody(int $max = MAX_BODY): array
 {
-    $raw = file_get_contents('php://input', false, null, 0, MAX_BODY + 1);
-    if (strlen($raw) > MAX_BODY) sendJson(['error' => 'Demasiado grande'], 413);
+    $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+    if (strlen($raw) > $max) sendJson(['error' => 'Demasiado grande'], 413);
     $data = json_decode($raw, true);
     if (!is_array($data)) sendJson(['error' => 'JSON no válido'], 400);
     return $data;

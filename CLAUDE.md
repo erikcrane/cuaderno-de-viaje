@@ -24,8 +24,15 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 2b | Servidor PHP local: `state.php` (guardar en servidor), `route.php` (líneas que siguen las calles), fotos | ✅ hecho |
 | 2c | Login, sesiones, roles (editor/lector) y recuperación por correo | ✅ hecho |
 | 2d | Repositorio en GitHub (sincronizar con el NAS) | ✅ hecho |
-| 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | 🔧 en curso |
-| 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | ⏳ |
+| 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | ✅ (falta probar el correo por Brevo) |
+| 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | 🔧 en curso |
+| 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho, pendiente de revisión |
+| 3b | Coordenadas: lista de lugares sin ellas, pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps | ⏳ |
+| 3c | Lugares: crear, editar y borrar | ⏳ |
+| 3d | Alojamiento y días (añadir, quitar, renombrar, reordenar) | ⏳ |
+| 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏳ |
+| 3f | Fotos desde la web: **por decidir** (quizá basta con copiarlas a `fotos/` con el nombre del lugar) | ⏳ |
+| 3g | JSON en bruto, restaurar versión anterior, nuevo viaje / duplicar | ⏳ |
 | 4 | Despliegue en 1and1/IONOS y pruebas en campo | ⏳ |
 
 ## Estructura
@@ -42,7 +49,8 @@ web/                      # lo público (raíz web)
 │   ├── recover.php       # enlace de acceso de un solo uso → siempre a mail.recoveryTo
 │   ├── magic.php         # abre la sesión con ese enlace (pide pulsar "Entrar")
 │   ├── _lib.php          # comunes: carpeta de datos (TRIP_DATA_DIR), viaje pedido, JSON, límites
-│   ├── trip.php          # GET trip.json + lista de fotos encontradas por nombre
+│   ├── trip.php          # GET trip.json + fotos encontradas por nombre; POST (editor) con rev, 409 e historial/
+│   ├── _tripcheck.php    # validación del viaje antes de guardarlo desde el editor
 │   ├── state.php         # GET/POST state.json con rev (409 si otro guardó antes), flock y .bak
 │   ├── route.php         # tramos por calles (routing.openstreetmap.de) o en metro/bus (Transitous) → routes.json
 │   └── photo.php         # miniaturas (400/1200 px) con GD, guardadas en fotos/.cache
@@ -50,7 +58,8 @@ web/                      # lo público (raíz web)
 │   ├── base.css          # variables, tipografía, botones, chips
 │   ├── layout.css        # cabecera, columnas, móvil
 │   ├── cards.css         # tarjetas, alojamiento, notas, consejos
-│   └── map.css           # pines, panel de capas, ficha inferior
+│   ├── map.css           # pines, panel de capas, ficha inferior
+│   └── editor.css        # vista Editar y formularios
 ├── js/
 │   ├── main.js           # arranque y rutas (#/dia/N, #/sin-asignar, #/cine, #/consejos)
 │   ├── api.js            # peticiones al servidor (solo transporte) + caché local del viaje
@@ -59,7 +68,8 @@ web/                      # lo público (raíz web)
 │   ├── dom.js            # h() para crear elementos, búsqueda sin acentos, enlace a Google Maps
 │   ├── views/            # una vista por archivo: header, day, unassigned, media, advice, search,
 │   │                     # placeCard (tarjeta), parts (piezas compartidas), trips (pantalla "Viajes")
-│   └── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
+│   ├── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
+│   └── editor/           # editor (vista #/editar y sus secciones), save (guardar el viaje), general (datos generales)
 └── vendor/leaflet/       # Leaflet 1.9.4 copiado en local (funciona sin conexión)
 privado/                  # datos (fuera de la web en Docker; bloqueado con .htaccess en IONOS)
 ├── acceso.example.json   # plantilla de usuarios y correo (el real, acceso.json, no va a git)
@@ -114,6 +124,16 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   viaje por la dirección). *Por qué así:* la web usa rutas relativas, así que no hay que tocar el código y funciona en una
   subcarpeta (IONOS). La copia local del viaje se guarda por la ruta de la página; el botón "Viajes" enlaza a `../<id>/`
   si se está en una dirección bonita. `php -S` no lee `.htaccess`: en local se usa `?trip=`.
+- **Editor (3):** vista `#/editar/<sección>`, solo para el rol editor y solo en el PC (el botón "Editar" se oculta por
+  debajo de 900 px). Cada sección cambia una copia del viaje y `editor/save.js` la envía entera (`POST trip.php` con
+  `baseRev`); después vuelve a cargar el viaje del servidor y `store.setTrip()` repinta todo. *Por qué entero:* el viaje
+  pesa ~60 KB y así hay un solo camino de guardado. `trip.php` valida (`_tripcheck.php`: estructura, ids únicos,
+  referencias, coordenadas; los campos de más se aceptan), guarda el anterior en `historial/trip-AAAAMMDD-HHMMSS-r<rev>.json`
+  (las últimas 20) y sube `rev` (dentro de `trip.json`). Si otro editor guardó antes (409) no se combina: se carga su
+  versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). El editor nunca toca
+  día ni orden: eso sigue en `state.json`. Mientras el viaje no cambie, la vista Editar no se repinta (no borra lo escrito).
+- **El `trip.json` bueno es el del servidor** desde que se edita en la web: para probar en local con datos al día, traer
+  antes la copia del NAS.
 
 ## Despliegue en el NAS (Docker detrás de un proxy inverso)
 Igual que el proyecto `operaciones`: contenedor `cuaderno` sin puertos, el proxy llega por la red de Docker.
@@ -201,3 +221,9 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   la usa con `pull_policy: never`. Pasos, permisos (1000:1000, 700/600/400) y stack de ejemplo en `README.md` §5.
 - **2026-12-08** · `umask 077` en Apache (`Dockerfile`): lo que crea la web en `/data` sale 600/700, solo para el
   usuario 1000 (probado). README §5: qué copiar a la carpeta de datos, el 500 si está vacía, y por qué esos permisos bastan.
+- **2026-12-08** · Paso 3 dividido en subpasos 3a–3g (las fotos desde la web, por decidir). Coordenadas de NYC: se
+  rellenarán con el editor (3b), no con Nominatim.
+- **2026-12-08** · 3a: `POST trip.php` (solo editor, valida, 409 con `rev`, historial de 20, hasta 2 MB) y vista Editar
+  con Datos generales (título, destino, fecha de inicio, zona horaria, moneda, color, vista inicial del mapa). Probado con
+  curl (guardar, 409, lector 403, sin cabecera 403, inválido 422 con la lista de errores) y Playwright (guardar, error del
+  servidor, recargar, sin botón en el móvil, lector sin acceso). Pendiente de revisión por el usuario.

@@ -9,6 +9,7 @@ const LUPA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke
 
 let top;
 let search;
+let brand;
 
 // Abre o cierra el buscador. Al cerrarlo se borra la búsqueda.
 export function toggleSearch(open = !top.classList.contains('searching')) {
@@ -25,7 +26,6 @@ export function toggleSearch(open = !top.classList.contains('searching')) {
 // Se monta una sola vez (así el buscador no pierde el foco al repintar).
 export function mountHeader(el) {
   top = el;
-  const { meta } = store.getTrip();
   const nav = h('nav', { class: 'tabs', 'aria-label': 'Vistas' });
   search = h('input', {
     type: 'search',
@@ -38,11 +38,13 @@ export function mountHeader(el) {
   });
   const button = h('button', { type: 'button', class: 'search-toggle', 'aria-label': 'Buscar', onclick: () => toggleSearch() });
   button.innerHTML = LUPA;
+  brand = h('div', { class: 'brand' });
   el.replaceChildren(
-    h('div', { class: 'brand' }, h('strong', {}, meta.title), h('span', {}, meta.destination)),
+    brand,
     nav,
     h('label', { class: 'search' }, search),
     button,
+    store.canEdit() && h('a', { class: 'logout edit-link', href: '#/editar' }, 'Editar'),
     h('button', { type: 'button', class: 'logout', onclick: openTripPicker }, 'Viajes'),
     h('button', { type: 'button', class: 'logout', title: `Sesión de ${store.getTrip().viewer?.user}`, onclick: logout }, 'Salir'),
   );
@@ -53,7 +55,10 @@ export function renderNav(nav, r) {
   const tab = (href, label, active) => h('a', {
     href, class: active ? 'tab active' : 'tab', 'aria-current': active ? 'page' : null,
   }, label);
-  const tagsLabel = store.getTrip().tags.map((t) => t.label).join(' y ');
+  const { meta, tags } = store.getTrip();
+  const tagsLabel = tags.map((t) => t.label).join(' y ');
+  brand.replaceChildren(h('strong', {}, meta.title), h('span', {}, meta.destination)); // puede cambiar en el editor
+  top.querySelector('.edit-link')?.classList.toggle('active', r.view === 'editar');
 
   nav.replaceChildren(
     ...store.days().map((d) => tab(`#/dia/${d.n}`, `Día ${d.n}`, r.view === 'dia' && Number(r.arg) === d.n)),
