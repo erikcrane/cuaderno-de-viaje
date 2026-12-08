@@ -51,7 +51,7 @@ export function placeForm(id, { onDone }) {
     h('label', { class: 'check-row' }, h('input', { type: 'checkbox', name: 'noLocation', checked: p.noLocation }),
       'Sin ubicación concreta (un tour, una escapada): sale en la lista y nunca en el mapa'),
     field('Foto de internet (opcional)', input('image', p.image, { type: 'url', placeholder: 'https://…' }), photoHelp(p.id)),
-    (trip.tags.length || p.media.length) && media.el, // sin etiquetas en el viaje no hay dónde clasificarlas
+    media.el,
     h('div', { class: 'form-actions' },
       h('button', { class: 'btn primary' }, isNew ? 'Crear' : 'Guardar'),
       !isNew && h('button', { type: 'button', class: 'btn danger', onclick: remove }, 'Borrar'),

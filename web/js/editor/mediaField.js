@@ -4,6 +4,13 @@ import { h, norm, slug } from '../dom.js';
 import * as store from '../store.js';
 import { orNull } from './fields.js';
 
+// Tipos que se ofrecen siempre, además de los del viaje. Al guardar el primer título de uno, se añade al viaje.
+// Provisional: cómo personalizar los tipos de cada viaje se decidirá al preparar otro viaje.
+const DEFAULT_TAGS = [
+  { id: 'peliculas', label: 'Películas', icon: 'clapper', color: '#B4472F' },
+  { id: 'series', label: 'Series', icon: 'tv', color: '#6A3FB5' },
+];
+
 // Para comparar títulos da igual mayúsculas, acentos, espacios, guiones y signos: "Tienes un e-mail" = "Tienes un email".
 const key = (title) => norm(title).replace(/[^a-z0-9]/g, '');
 const findMedia = (list, title) => list.find((m) => key(m.title) === key(title));
@@ -14,7 +21,9 @@ export const similarMedia = (title) => store.getTrip().media
 
 // Devuelve { el, read }. read() → filas con título: [{ title, tag, note, isNew }].
 export function mediaField(links) {
-  const { media, tags } = store.getTrip();
+  const { media } = store.getTrip();
+  const tripTags = store.getTrip().tags;
+  const tags = [...tripTags, ...DEFAULT_TAGS.filter((d) => !tripTags.some((t) => t.id === d.id))];
   const tagLabel = (id) => tags.find((t) => t.id === id)?.label;
   const titles = h('datalist', { id: 'titulos-lugar' }, [...media].sort((a, b) => a.title.localeCompare(b.title, 'es'))
     .map((m) => h('option', { value: m.title, label: tagLabel(m.tag) || '' })));
@@ -26,7 +35,7 @@ export function mediaField(links) {
       tags.map((t) => h('option', { value: t.id }, t.label)));
     const scene = h('input', { value: note ?? '', placeholder: 'Escena (opcional)', 'aria-label': 'Escena' });
     // El tipo solo se pregunta si el título escrito no existe todavía.
-    const update = () => { tag.hidden = !input.value.trim() || Boolean(findMedia(media, input.value)) || !tags.length; };
+    const update = () => { tag.hidden = !input.value.trim() || Boolean(findMedia(media, input.value)); };
     input.addEventListener('input', update);
     update();
     const el = h('div', { class: 'media-row' }, input, tag, scene,
@@ -51,6 +60,8 @@ export function linkMedia(copy, rows) {
       for (let n = 2; copy.media.some((x) => x.id === id); n++) id = `${base}-${n}`;
       m = { id, title: r.title, original: null, tag: r.tag };
       copy.media.push(m);
+      const tag = DEFAULT_TAGS.find((t) => t.id === r.tag);
+      if (tag && !copy.tags.some((t) => t.id === tag.id)) copy.tags.push({ ...tag }); // primer título de ese tipo
     }
     return { id: m.id, note: r.note };
   });
