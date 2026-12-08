@@ -29,7 +29,7 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho |
 | 3b | Coordenadas: pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps (ahora dentro de cada ficha) | ✅ hecho |
 | 3c | Lugares: cada lugar en una ficha completa (con sus coordenadas); crear con +, cambiar y borrar. Alojamiento en Datos generales | ✅ hecho |
-| 3d | Días (añadir, quitar, renombrar, reordenar) | ⏳ |
+| 3d | Días: número, títulos e intercambio (↑ ↓) en Datos generales; día de cada lugar en su ficha; zonas sin erratas | ✅ hecho, pendiente de revisión |
 | 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏳ |
 | 3f | Fotos desde la web: **por decidir** (quizá basta con copiarlas a `fotos/` con el nombre del lugar) | ⏳ |
 | 3g | JSON en bruto, restaurar versión anterior, nuevo viaje / duplicar | ⏳ |
@@ -71,7 +71,7 @@ web/                      # lo público (raíz web)
 │   ├── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
 │   └── editor/           # editor (vista #/editar y sus secciones), save (guardar el viaje), general (datos generales),
 │                         # places (lista de lugares), placeForm (ficha de un lugar), coordField (campo de coordenadas),
-│                         # parseCoords (leer lo que se pega de Google Maps) y fields (piezas de formulario comunes)
+│                         # parseCoords (leer lo que se pega de Google Maps), daysField (días) y fields (piezas comunes)
 └── vendor/leaflet/       # Leaflet 1.9.4 copiado en local (funciona sin conexión)
 privado/                  # datos (fuera de la web en Docker; bloqueado con .htaccess en IONOS)
 ├── acceso.example.json   # plantilla de usuarios y correo (el real, acceso.json, no va a git)
@@ -143,8 +143,16 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   los vuelve a poner (solo hay un campo visible a la vez).
 - **Lugares (3c):** el id se crea del nombre al crear el lugar (sin acentos, con `-2` si ya existe) y no se cambia
   después, porque es el nombre de su foto. Un lugar nuevo empieza en Sin asignar o al final del día elegido (`day`/`order`
-  en `trip.json`); después el día y el orden siguen yendo a `state.json`. Al borrar uno de un día, `store.tidyDay()`
-  renumera ese día; lo que quede en `state.json` del lugar borrado se ignora.
+  en `trip.json`). En un lugar que ya existe, el desplegable "Día" llama a `store.moveTo()` (va a `state.json`, como
+  "Mover a…"), antes de guardar la ficha para que al repintarse ya salga el día nuevo. Al borrar uno de un día,
+  `store.tidyDay()` renumera ese día; lo que quede en `state.json` del lugar borrado se ignora.
+- **Días (3d):** en Datos generales, "Número de días" + título de cada uno + ↑ ↓ para intercambiar un día con el de al
+  lado con todos sus lugares (las fechas van con la posición, no con el contenido). `daysField.read()` da `moves`
+  (`{ díaAntes: díaAhora }`; un día quitado no está) y se aplica en los dos sitios donde vive el día de un lugar:
+  `trip.json` (al guardar) y `state.json` con `store.remapDays(moves)` (lugares movidos, "pospuesto del Día N" y días
+  cerrados). Al quitar días con lugares se avisa ("Vas a quitar el Día 7. Sus 8 lugares pasarán a Sin asignar").
+- **Zonas:** al escribir salen las ya usadas (`datalist`). Al guardar, si coincide con una salvo mayúsculas o acentos
+  se usa la que ya había; si es nueva, se pregunta (evita "Midton" junto a "Midtown").
 - **Caché:** `web/.htaccess` pone `Cache-Control: no-cache` al HTML, JS y CSS (el navegador pregunta y recibe 304 si no
   cambió). *Por qué:* tras actualizar, la caché del navegador o del proxy servía el JS viejo. En el proxy (NPM), sin
   "Cache Assets".
@@ -258,3 +266,8 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   Playwright. Pendiente de revisión por el usuario.
 - **2026-12-08** · 3c revisado por el usuario ("queda genial"). Matiz pedido: bajo "Foto de internet" se indica cómo
   debe llamarse la foto para que se detecte sola (`trips/<viaje>/fotos/<id>.jpg`, `.png`/`.webp`, extras `-2`, `-3`…).
+- **2026-12-08** · 3d (planteado por el usuario): número de días y sus títulos en Datos generales, desplegable "Día" en
+  todas las fichas de lugar, zonas con sugerencias + corrección de mayúsculas/acentos + aviso de zona nueva. Probado con
+  Playwright (7→8→6 días, cambio de día desde la ficha, zonas). Añadido después, pedido por el usuario: ↑ ↓ para
+  intercambiar días y aviso más claro al quitarlos. Probado (títulos, lugares de trip.json y de state.json, tachados,
+  pospuestos y días cerrados siguen a su día). Pendiente de revisión por el usuario.

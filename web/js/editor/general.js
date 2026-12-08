@@ -1,16 +1,18 @@
-// Editor · Datos generales: título, destino, fecha de inicio, zona horaria, moneda, color, vista inicial del mapa
-// y alojamiento (nombre, dirección y coordenadas, que se pegan o se pinchan en el mapa).
+// Editor · Datos generales: título, destino, fecha de inicio, días (cuántos y sus títulos), zona horaria, moneda,
+// color, vista inicial del mapa y alojamiento (nombre, dirección y coordenadas, que se pegan o se pinchan en el mapa).
 import { h, mapsUrl } from '../dom.js';
 import * as store from '../store.js';
 import { getView } from '../map/map.js';
 import { saveTrip } from './save.js';
 import { field, input, orNull, notice } from './fields.js';
 import { coordField } from './coordField.js';
+import { daysField } from './daysField.js';
 
 const message = notice();
 
 export function renderGeneral() {
-  const { meta, map, accommodation } = store.getTrip();
+  const { meta, map, accommodation, days: tripDays } = store.getTrip();
+  const days = daysField(tripDays);
   const home = accommodation || {};
   const coords = coordField(home.lat, home.lng, mapsUrl({ name: home.name, address: home.address }, meta.destination));
   message.say('');
@@ -23,6 +25,7 @@ export function renderGeneral() {
     field('Destino', input('destination', meta.destination)),
     field('Fecha de inicio', input('startDate', meta.startDate, { type: 'date' }),
       'Con fecha, los lugares no tachados de los días pasados van solos a Sin asignar.'),
+    days.el,
     field('Zona horaria', input('timezone', meta.timezone, { list: 'zonas', placeholder: 'America/New_York' })),
     zones,
     field('Moneda', input('currency', meta.currency, { maxlength: 3, placeholder: 'USD' })),
@@ -45,6 +48,9 @@ export function renderGeneral() {
     const f = Object.fromEntries(new FormData(form));
     const ll = coords.read();
     if (!ll) return message.say('Las coordenadas del alojamiento no son válidas.', true);
+    const { titles, moves } = days.read();
+    if (!confirmRemoved(tripDays.length, moves)) return;
+    const changed = tripDays.some((_, i) => moves[i + 1] !== i + 1);
     message.say('Guardando…');
     const problem = await saveTrip((trip) => {
       Object.assign(trip.meta, {
@@ -56,10 +62,28 @@ export function renderGeneral() {
         theme: { ...trip.meta.theme, accent: f.accent },
       });
       Object.assign(trip.map, view);
+      const before = trip.days;
+      const from = Object.fromEntries(Object.entries(moves).map(([old, now]) => [now, Number(old)]));
+      trip.days = titles.map((title, i) => ({ ...before[from[i + 1] - 1], title }));
+      trip.places.filter((p) => p.day != null).forEach((p) => {
+        p.day = moves[p.day] ?? null;
+        if (p.day == null) p.order = null;
+      });
       trip.accommodation = { ...trip.accommodation, name: orNull(f.homeName), address: orNull(f.homeAddress), lat: ll[0], lng: ll[1] };
     });
+    if (!problem && changed) store.remapDays(moves); // lo movido desde la web (state.json) sigue a su día
     message.say(problem || 'Guardado.', Boolean(problem));
   }
+}
+
+// Si se quitan días con lugares: "Vas a quitar el Día 7. Sus 8 lugares pasarán a Sin asignar. ¿Seguir?"
+function confirmRemoved(count, moves) {
+  const removed = Array.from({ length: count }, (_, i) => i + 1).filter((d) => !moves[d]);
+  const lost = store.places().filter((p) => removed.includes(p.day)).length;
+  if (!lost) return true;
+  const which = removed.length === 1 ? `el Día ${removed[0]}`
+    : `los días ${removed.slice(0, -1).join(', ')} y ${removed.at(-1)}`;
+  return confirm(`Vas a quitar ${which}. ${lost === 1 ? 'Su lugar pasará' : `Sus ${lost} lugares pasarán`} a Sin asignar. ¿Seguir?`);
 }
 
 const viewText = (v) => `${v.center[0]}, ${v.center[1]} · zoom ${v.zoom}`;

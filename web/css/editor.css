@@ -24,12 +24,20 @@
 .item-btn small { color: var(--muted); font-size: 12px; }
 .item-btn .badge { margin: 2px 0 0; }
 
+/* Días: número y título de cada uno. */
+.editor-block { display: flex; flex-direction: column; gap: 14px; }
+.day-titles { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.day-titles li { display: flex; align-items: center; gap: 4px; }
+.day-n { width: 24px; flex: none; text-align: right; font-weight: 700; }
+.day-titles .btn.icon.small { width: 32px; flex: none; }
+.day-titles .btn:disabled { opacity: .35; cursor: default; }
+.day-titles input { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font-weight: 400; }
+
 /* Lugares: lista con buscador y ficha. */
 .places-tools { display: flex; gap: 8px; }
 .places-tools input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; }
 .editor-form h2 { font-size: 20px; }
 .editor-form .back { align-self: flex-start; }
-.place-info { margin: 0; }
 .field textarea, .field select { padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font: inherit; font-weight: 400; resize: vertical; }
 .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
 .check-row input { margin-top: 3px; }
