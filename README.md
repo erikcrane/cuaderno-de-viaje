@@ -28,7 +28,7 @@ privado/                     ← junto a web/ (en Docker se monta en /data)
         └── fotos/           ← opcional: <id-del-lugar>.jpg
 ```
 
-El servidor crea solo el resto: `state.json` (lo marcado y movido), `routes.json` (rutas ya calculadas; se puede
+El servidor crea solo el resto: `state.json` (lo visitado y los días cerrados), `routes.json` (rutas ya calculadas; se puede
 borrar), `historial/` (copias de `trip.json` al guardar desde el editor; las últimas 100, se recuperan en Editar → Historial), `sesiones/`, `intentos/`,
 `tokens.json` y, en pruebas, `correo-dev.log`.
 

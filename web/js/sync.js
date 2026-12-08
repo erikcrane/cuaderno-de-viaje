@@ -1,7 +1,8 @@
-// Guardado del estado: copia en el navegador al momento y envío al servidor.
+// Guardado del estado (visitado y días cerrados): copia en el navegador al momento y envío al servidor.
 // Sin conexión, los cambios quedan en cola ("pendientes") y se envían al volver la red o al recargar.
 // Si otro dispositivo guardó antes (409), se combinan: lo pendiente de aquí gana, el resto viene del servidor.
 import * as api from './api.js';
+import { pendingCount } from './plan.js';
 
 // Marca para el cambio de closedDays (los demás cambios son ids de lugares).
 export const CLOSED_DAYS = '#closedDays';
@@ -77,8 +78,9 @@ function merge(remote, local) {
   return result;
 }
 
-function showStatus() {
-  const n = pending().length;
+// Aviso abajo con lo que falta por llegar al servidor: el estado (aquí) y el plan (plan.js).
+export function showStatus() {
+  const n = (tripId ? pending().length : 0) + pendingCount();
   const el = document.getElementById('sync-status');
   el.hidden = !n;
   el.textContent = `${n} ${n === 1 ? 'cambio' : 'cambios'} sin guardar en el servidor`;

@@ -1,5 +1,5 @@
 // Editor · ficha de un lugar, completa: crear, cambiar y borrar. Las coordenadas se pegan o se pinchan en el mapa
-// (coordField.js). El día se elige aquí (se guarda en state.json, como al moverlo desde la vista del día); el orden
+// (coordField.js). Todo, también el día y el modo de llegada, se guarda en trip.json al pulsar Guardar; el orden
 // dentro del día se cambia con ↑ ↓ en la vista del día.
 import { h, norm, slug, mapsUrl } from '../dom.js';
 import * as store from '../store.js';
@@ -84,16 +84,19 @@ export function placeForm(id, { onDone }) {
     const savedId = isNew ? newId(data.name, trip.places) : id;
     const day = f.get('day') ? Number(f.get('day')) : null;
     message.say('Guardando…');
-    // El día va a state.json (como "Mover a…"). Antes de guardar la ficha, para que al repintarse ya salga el nuevo.
-    if (!isNew && day !== currentDay) store.moveTo(id, day);
     const problem = await saveTrip((copy) => {
       data.media = linkMedia(copy, mediaRows);
+      // Al cambiar de día va al final del nuevo (el servidor vuelve a numerar el día que deja).
+      const atEnd = () => (day ? Math.max(0, ...copy.places.filter((x) => x.day === day).map((x) => x.order)) + 1 : null);
       if (isNew) {
-        const order = day ? Math.max(0, ...store.placesOfDay(day).map((x) => x.order)) + 1 : null;
-        copy.places.push({ id: savedId, ...data, day, order });
+        copy.places.push({ id: savedId, ...data, day, order: atEnd() });
       } else {
         const target = copy.places.find((x) => x.id === id);
         delete target.noLocation;
+        if (day !== currentDay) {
+          Object.assign(target, { day, order: atEnd() });
+          delete target.postponedFrom;
+        }
         Object.assign(target, data);
       }
     });
@@ -103,11 +106,9 @@ export function placeForm(id, { onDone }) {
 
   async function remove() {
     if (!confirm(`¿Borrar «${p.name}»? Se quita del viaje (queda una copia en el historial).`)) return;
-    const { day } = store.place(id);
     const problem = await saveTrip((copy) => { copy.places = copy.places.filter((x) => x.id !== id); });
     if (problem) return message.say(problem, true);
-    if (day != null) store.tidyDay(day);
-    onDone(null);
+    onDone(null); // el servidor vuelve a numerar el día del lugar borrado
   }
 }
 

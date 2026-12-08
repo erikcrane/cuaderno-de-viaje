@@ -1,4 +1,4 @@
-// Peticiones al servidor (api/*.php). Solo transporta datos: qué guardar y cuándo lo decide sync.js.
+// Peticiones al servidor (api/*.php). Solo transporta datos: qué guardar y cuándo lo deciden sync.js y plan.js.
 
 const query = (tripId) => `?trip=${encodeURIComponent(tripId)}`;
 
@@ -21,18 +21,18 @@ async function request(url, body) {
 // El viaje se guarda también en el navegador para poder abrir la web sin conexión.
 // Sin ?trip= (viaje por defecto o dirección bonita /nyc-2026/) la copia se guarda por la ruta de la página.
 let openedWith; // el ?trip= con el que se abrió la página (para volver a cargarlo igual tras guardar)
+const cacheKey = () => `cuaderno:trip:${openedWith || location.pathname}`;
 
 export async function loadTrip(tripId = openedWith) {
   openedWith = tripId;
-  const cacheKey = `cuaderno:trip:${tripId || location.pathname}`;
   try {
     const { data } = await request(`api/trip.php${tripId ? query(tripId) : ''}`);
-    localStorage.setItem(cacheKey, JSON.stringify(data));
+    localStorage.setItem(cacheKey(), JSON.stringify(data));
     return data;
   } catch (err) {
     // Sin conexión se usa la copia del navegador. Si el servidor dice que el viaje ya no existe, se borra.
-    if (err.data?.missing) localStorage.removeItem(cacheKey);
-    const cached = err instanceof TypeError && localStorage.getItem(cacheKey);
+    if (err.data?.missing) localStorage.removeItem(cacheKey());
+    const cached = err instanceof TypeError && localStorage.getItem(cacheKey());
     if (cached) return JSON.parse(cached);
     throw err;
   }
@@ -41,6 +41,13 @@ export async function loadTrip(tripId = openedWith) {
 // Guarda el viaje (editor). { status: 200, data: { rev } } o { status: 409, data: { trip } } si otro guardó antes.
 // Si no es válido, lanza un error con data.errors (la lista que da el servidor).
 export const saveTrip = (trip) => request(`api/trip.php${query(trip.meta.id)}`, { baseRev: trip.rev ?? 0, trip });
+
+// Cambios del plan desde la vista del viaje ({ idDelLugar: { day, order, … } }). Devuelve el viaje ya guardado.
+export async function postPlan(tripId, places) {
+  const { data } = await request(`api/plan.php${query(tripId)}`, { places });
+  localStorage.setItem(cacheKey(), JSON.stringify(data));
+  return data;
+}
 
 // Historial de versiones del viaje (editor): la lista y volver a una de ellas (mismo resultado que saveTrip).
 export const fetchHistory = async (tripId) => (await request(`api/history.php${query(tripId)}`)).data;

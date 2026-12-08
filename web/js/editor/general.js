@@ -65,13 +65,14 @@ export function renderGeneral() {
       const before = trip.days;
       const from = Object.fromEntries(Object.entries(moves).map(([old, now]) => [now, Number(old)]));
       trip.days = titles.map((title, i) => ({ ...before[from[i + 1] - 1], title }));
-      trip.places.filter((p) => p.day != null).forEach((p) => {
-        p.day = moves[p.day] ?? null;
+      trip.places.forEach((p) => {
+        if (p.day != null) p.day = moves[p.day] ?? null;
         if (p.day == null) p.order = null;
+        if (p.postponedFrom) p.postponedFrom = moves[p.postponedFrom] ?? undefined; // "pospuesto del Día N"
       });
       trip.accommodation = { ...trip.accommodation, name: orNull(f.homeName), address: orNull(f.homeAddress), lat: ll[0], lng: ll[1] };
     });
-    if (!problem && changed) store.remapDays(moves); // lo movido desde la web (state.json) sigue a su día
+    if (!problem && changed) store.remapDays(moves); // los días cerrados (state.json) siguen a su día
     message.say(problem || 'Guardado.', Boolean(problem));
   }
 }

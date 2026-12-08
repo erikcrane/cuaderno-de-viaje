@@ -1,6 +1,9 @@
-// Estado de la app: el viaje (trip.json) + los cambios guardados (state) + lo que solo
-// afecta a la pantalla (ui). Las vistas leen de aquí y llaman a las acciones de abajo.
+// Estado de la app: el viaje (trip.json, que es el plan entero) + el estado (state.json: visitados y días cerrados)
+// + lo que solo afecta a la pantalla (ui). Las vistas leen de aquí y llaman a las acciones de abajo.
+// Las acciones del plan (mover, ordenar, modo, cerrar día) cambian el viaje y se guardan en trip.json (plan.js);
+// marcar visitado y los días cerrados, en state.json (sync.js).
 import { save, CLOSED_DAYS } from './sync.js';
+import { queuePlan, applyPending } from './plan.js';
 
 const PALETTE = ['#2F6FDB', '#D4572A', '#1E8A5A', '#8A4FC4', '#B8860B', '#C2397A', '#167A8C', '#6B7A2A'];
 const HEX = /^#[0-9a-f]{3,8}$/i;
@@ -8,7 +11,8 @@ const HEX = /^#[0-9a-f]{3,8}$/i;
 let trip;
 let state;
 const listeners = [];
-const changed = new Set(); // lo tocado desde el último guardado
+const changed = new Set(); // estado tocado desde el último guardado (ids de lugares o CLOSED_DAYS)
+let planned = {};          // plan tocado desde el último guardado: { id: { day, order, … } }
 
 // Estado de pantalla: no se guarda en el servidor.
 export const ui = {
@@ -25,16 +29,17 @@ export const ui = {
 // savedState es el mismo objeto que guarda sync.js: se completa sin copiarlo.
 export function init(tripData, savedState) {
   trip = tripData;
+  applyPending(trip);
   state = savedState;
   state.places ??= {};
   state.closedDays ??= [];
-  state.accommodation ??= null;
 }
 
 export const getTrip = () => trip;
-// El editor guardó el viaje: se usa el nuevo (el estado guardado no cambia).
+// El viaje cambió en el servidor (editor o plan guardado): se usa el nuevo, con lo pendiente de enviar encima.
 export function setTrip(newTrip) {
   trip = newTrip;
+  applyPending(trip);
   emit();
 }
 export const canEdit = () => trip.viewer?.role === 'editor'; // el rol lector solo puede mirar
@@ -42,8 +47,10 @@ export const onChange = (fn) => listeners.push(fn);
 export const emit = () => listeners.forEach((fn) => fn());
 
 function commit() {
-  save([...changed]);
+  if (changed.size) save([...changed]);
   changed.clear();
+  if (Object.keys(planned).length) queuePlan(planned);
+  planned = {};
   emit();
 }
 
@@ -64,16 +71,15 @@ function dayDate(n) {
 }
 
 function merge(place) {
-  const saved = state.places[place.id] || {};
-  const day = 'day' in saved ? saved.day : place.day;
-  return { ...place, ...saved, day: day > trip.days.length ? null : day };
+  const day = place.day > trip.days.length ? null : place.day ?? null;
+  return { ...place, day, done: Boolean(state.places[place.id]?.done) };
 }
 
 export const places = () => trip.places.map(merge);
 export const place = (id) => places().find((p) => p.id === id);
 export const placesOfDay = (n) => places().filter((p) => p.day === n).sort((a, b) => a.order - b.order);
 export const unassigned = () => places().filter((p) => p.day == null);
-export const accommodation = () => state.accommodation || trip.accommodation;
+export const accommodation = () => trip.accommodation;
 const isClosed = (n) => state.closedDays.includes(n);
 
 export const media = (id) => trip.media.find((m) => m.id === id);
@@ -84,47 +90,35 @@ export const modeOf = (p) => trip.transportModes.find((m) => m.id === (p.transpo
 
 // ---------- Acciones (cada una guarda y avisa a las vistas)
 
-function set(id, changes) {
-  state.places[id] = { ...state.places[id], ...changes };
-  changed.add(id);
+// Plan: cambia el lugar en el viaje y lo apunta para enviarlo a trip.json.
+function plan(id, changes) {
+  Object.assign(trip.places.find((p) => p.id === id), changes);
+  planned[id] = { ...planned[id], ...changes };
 }
 
 // Deja las paradas de un día numeradas seguidas (1, 2, 3…) en su orden actual.
 function renumber(n) {
-  if (n != null) placesOfDay(n).forEach((p, i) => set(p.id, { order: i + 1 }));
+  if (n != null) placesOfDay(n).forEach((p, i) => plan(p.id, { order: i + 1 }));
 }
 
-// Tras borrar un lugar desde el editor: el día vuelve a quedar numerado seguido.
-export function tidyDay(n) {
-  renumber(n);
-  commit();
-}
-
-// Los días cambian de número (moves: { díaAntes: díaAhora }; si un día se quitó, no está) en lo guardado en
-// state.json: lugares movidos desde la web y días cerrados. Lo de un día quitado pasa a Sin asignar.
+// Los días cambian de número en el editor (moves: { díaAntes: díaAhora }; si un día se quitó, no está). Los lugares
+// ya los cambia el editor en trip.json; aquí, los días cerrados (state.json).
 export function remapDays(moves) {
-  Object.entries(state.places).filter(([, saved]) => saved.day != null).forEach(([id, saved]) => {
-    const day = moves[saved.day] ?? null;
-    if (day !== saved.day) set(id, day == null ? { day: null, order: null } : { day });
-  });
-  Object.values(state.places).filter((saved) => saved.postponedFrom).forEach((saved) => {
-    saved.postponedFrom = moves[saved.postponedFrom] ?? null; // la marca "pospuesto del Día N"
-  });
   state.closedDays = state.closedDays.map((d) => moves[d]).filter(Boolean);
   changed.add(CLOSED_DAYS);
   commit();
 }
 
 export function toggleDone(id) {
-  set(id, { done: !place(id).done });
+  state.places[id] = { done: !place(id).done };
+  changed.add(id);
   commit();
 }
 
 export function moveTo(id, day) {
   const from = place(id).day;
   if (from === day) return;
-  set(id, { day, order: day == null ? null : Infinity }); // Infinity = al final del día
-  delete state.places[id].postponedFrom;
+  plan(id, { day, order: day == null ? null : Infinity, postponedFrom: null }); // Infinity = al final del día
   renumber(day);
   renumber(from);
   commit();
@@ -136,18 +130,18 @@ export function moveStep(id, delta) {
   const j = i + delta;
   if (j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
-  list.forEach((p, k) => set(p.id, { order: k + 1 }));
+  list.forEach((p, k) => plan(p.id, { order: k + 1 }));
   commit();
 }
 
 export function setMode(id, modeId) {
-  set(id, { transportFromPrev: modeId });
+  plan(id, { transportFromPrev: modeId });
   commit();
 }
 
 // Pasa los lugares no tachados del día a Sin asignar y marca el día como cerrado.
 function close(n) {
-  placesOfDay(n).filter((p) => !p.done).forEach((p) => set(p.id, { day: null, order: null, postponedFrom: n }));
+  placesOfDay(n).filter((p) => !p.done).forEach((p) => plan(p.id, { day: null, order: null, postponedFrom: n }));
   renumber(n);
   if (!isClosed(n)) state.closedDays.push(n);
   changed.add(CLOSED_DAYS);
@@ -158,9 +152,10 @@ export function closeDay(n) {
   commit();
 }
 
-// Con fecha de inicio, cierra solos los días que ya han pasado en la zona horaria del viaje.
+// Con fecha de inicio, cierra solos los días que ya han pasado en la zona horaria del viaje (solo un editor:
+// cambia el plan).
 export function autoCloseDays() {
-  if (!trip.meta.startDate) return;
+  if (!trip.meta.startDate || !canEdit()) return;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: trip.meta.timezone }).format(new Date());
   const past = days().filter((d) => d.date < today && !isClosed(d.n));
   past.forEach((d) => close(d.n));

@@ -2,6 +2,7 @@
 // Rutas: #/dia/N · #/sin-asignar · #/cine · #/consejos · #/editar/<sección>
 import * as api from './api.js';
 import * as sync from './sync.js';
+import { initPlan, sendPending } from './plan.js';
 import * as store from './store.js';
 import * as map from './map/map.js';
 import { mountHeader, renderNav, toggleSearch } from './views/header.js';
@@ -72,7 +73,9 @@ function setupBottomNav() {
 
 async function start() {
   const trip = await api.loadTrip(new URLSearchParams(location.search).get('trip'));
+  initPlan(trip.meta.id, store.setTrip); // antes de store.init: así se aplica lo que quedara pendiente
   store.init(trip, await sync.loadState(trip.meta.id, store.emit));
+  sendPending();
   store.autoCloseDays();
   nav = mountHeader(document.getElementById('top'));
   map.init(document.getElementById('map'));
