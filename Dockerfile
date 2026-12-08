@@ -1,4 +1,5 @@
-FROM php:8.4-apache
+# bookworm (Debian 12): con trixie, el Docker antiguo del NAS falla al compilar ("Cannot change mode … Bad address").
+FROM php:8.4-apache-bookworm
 
 # GD para las miniaturas de las fotos (api/photo.php).
 RUN apt-get update \

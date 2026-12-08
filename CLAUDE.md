@@ -193,3 +193,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   Correo por Brevo: la cuenta SMTP sale de `acceso.json` y va al secreto (`correo.env`); en `acceso.json` queda
   `mail.from.<viaje>`. Probado en local con compose: IP real desde X-Forwarded-For en los dos registros, cookie Secure,
   guardar estado, miniaturas, Transitous, el secreto se lee. Falta: probar en el NAS el envío real por Brevo.
+- **2026-12-08** · NAS: la imagen fallaba al compilar GD con "Cannot change mode … Bad address" (Debian trixie usa
+  `fchmodat2`, que el Docker antiguo del NAS bloquea). Imagen fijada a `php:8.4-apache-bookworm`.
