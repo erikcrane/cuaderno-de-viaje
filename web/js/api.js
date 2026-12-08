@@ -30,7 +30,9 @@ export async function loadTrip(tripId = openedWith) {
     localStorage.setItem(cacheKey, JSON.stringify(data));
     return data;
   } catch (err) {
-    const cached = localStorage.getItem(cacheKey);
+    // Sin conexión se usa la copia del navegador. Si el servidor dice que el viaje ya no existe, se borra.
+    if (err.data?.missing) localStorage.removeItem(cacheKey);
+    const cached = err instanceof TypeError && localStorage.getItem(cacheKey);
     if (cached) return JSON.parse(cached);
     throw err;
   }

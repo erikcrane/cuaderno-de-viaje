@@ -11,6 +11,7 @@ import { renderMedia } from './views/media.js';
 import { renderAdvice } from './views/advice.js';
 import { renderSearch } from './views/search.js';
 import { renderEditor } from './editor/editor.js';
+import { openTripPicker } from './views/trips.js';
 
 const views = { dia: renderDay, 'sin-asignar': renderUnassigned, cine: renderMedia, consejos: renderAdvice, editar: renderEditor };
 const listEl = document.getElementById('list');
@@ -82,5 +83,10 @@ async function start() {
 }
 
 start().catch((err) => {
+  // No hay ningún viaje o el pedido ya no existe: pantalla "Viajes" (para elegir otro o crear uno).
+  if (err.data?.missing) {
+    const { trips, viewer, requested } = err.data;
+    return openTripPicker({ trips, canEdit: viewer?.role === 'editor', pathId: requested, standalone: true });
+  }
   listEl.textContent = `No se ha podido cargar el viaje: ${err.message}`;
 });

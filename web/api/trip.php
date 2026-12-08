@@ -6,6 +6,11 @@ require_once __DIR__ . '/_auth.php';
 require_once __DIR__ . '/_tripsave.php';
 
 $user = requireUser();
+$viewer = ['user' => $user['user'], 'role' => $user['role']];
+// Sin ningún viaje, o si el pedido ya no existe: la web muestra la pantalla "Viajes" con los que hay (o para crear uno).
+if (method() === 'GET' && !tripExists(tripId())) {
+    sendJson(['error' => 'Viaje no encontrado', 'missing' => true, 'requested' => tripId(), 'trips' => visibleTrips($user), 'viewer' => $viewer], 404);
+}
 $dir = allowedTripDir($user);
 if (method() === 'POST') {
     requireEditor($user);
@@ -15,9 +20,8 @@ if (method() === 'POST') {
 $trip = readJson("$dir/trip.json");
 $trip['rev'] ??= 0;
 $trip['photos'] = listPhotos("$dir/fotos", array_column($trip['places'], 'id'));
-$trip['viewer'] = ['user' => $user['user'], 'role' => $user['role']];
-$index = readJson(dataDir() . '/trips/index.json')['trips'] ?? [];
-$trip['trips'] = array_values(array_filter($index, fn($t) => !isset($user['trips']) || in_array($t['id'], $user['trips'], true)));
+$trip['viewer'] = $viewer;
+$trip['trips'] = visibleTrips($user);
 sendJson($trip);
 
 // Agrupa las fotos por lugar: "<id>.jpg" es la principal y "<id>-2.jpg", "<id>-3.jpg"… las extra.
