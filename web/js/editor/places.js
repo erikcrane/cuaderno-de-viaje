@@ -23,11 +23,14 @@ export function renderPlaces() {
   openId = null;
 
   const list = h('ul', { class: 'item-list' });
-  const fill = () => list.replaceChildren(...store.places()
+  // En el orden de la ruta: Día 1 (1, 2, 3…), Día 2…, y Sin asignar al final (por nombre).
+  const byRoute = (a, b) => (a.day ?? Infinity) - (b.day ?? Infinity) || (a.order ?? 0) - (b.order ?? 0)
+    || a.name.localeCompare(b.name, 'es');
+  const fill = () => list.replaceChildren(...store.places().sort(byRoute)
     .filter((p) => norm(`${p.name} ${p.zone}`).includes(norm(query)))
     .map((p) => h('li', {}, h('button', { type: 'button', class: 'item-btn', onclick: () => open(p.id) },
       h('strong', {}, p.name),
-      h('small', {}, [p.zone, p.day ? `Día ${p.day}` : 'Sin asignar'].filter(Boolean).join(' · ')),
+      h('small', {}, [p.zone, p.day ? `Día ${p.day} · ${p.order}` : 'Sin asignar'].filter(Boolean).join(' · ')),
       p.lat == null && !p.noLocation && h('span', { class: 'badge' }, 'sin coordenadas')))));
   fill();
 

@@ -311,3 +311,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   viajes, con un viaje pedido que no existe y en Apache con dirección bonita (`/nyc-2026/` → `../japon-2027/`).
 - **2026-12-08** · Encontrado por el usuario al empezar NYC de cero: en un viaje sin etiquetas no salía el campo
   "Películas y series". Ahora sale siempre y crea las etiquetas Películas/Series al guardar el primer título de cada tipo.
+- **2026-12-08** · Editar → Lugares: la lista sale en el orden de la ruta (Día 1 · 1, 2, 3…, Día 2…, Sin asignar al
+  final) y cada lugar muestra su día y su número. El orden se cambia con ↑ ↓ en la vista del día (decidido: no en el editor).
