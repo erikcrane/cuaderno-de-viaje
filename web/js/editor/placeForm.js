@@ -45,8 +45,7 @@ export function placeForm(id, { onDone }) {
       trip.transportModes.map((m) => option(m.id, m.label, p.transportFromPrev === m.id)))),
     h('label', { class: 'check-row' }, h('input', { type: 'checkbox', name: 'noLocation', checked: p.noLocation }),
       'Sin ubicación concreta (un tour, una escapada): sale en la lista y nunca en el mapa'),
-    field('Foto de internet (opcional)', input('image', p.image, { type: 'url', placeholder: 'https://…' }),
-      'Si hay una foto en la carpeta fotos/ con el nombre del lugar, se usa esa.'),
+    field('Foto de internet (opcional)', input('image', p.image, { type: 'url', placeholder: 'https://…' }), photoHelp(p.id)),
     h('div', { class: 'field' }, h('span', {}, 'Películas y series'), mediaRows,
       h('button', { type: 'button', class: 'btn small', onclick: () => mediaRows.append(mediaRow()) }, '+ Añadir película o serie')),
     isNew && field('Dónde empieza', h('select', { name: 'day' }, option('', 'Sin asignar'),
@@ -117,8 +116,17 @@ function mediaRow(mediaId = '', note = '') {
   return row;
 }
 
-// Dónde está y el nombre que debe tener su foto.
+// En qué día está.
 function placeInfo(p) {
   const { day } = store.place(p.id);
-  return h('p', { class: 'muted place-info' }, `${day ? `Día ${day}` : 'Sin asignar'} · Foto: fotos/${p.id}.jpg`);
+  return h('p', { class: 'muted place-info' }, day ? `Día ${day}` : 'Sin asignar');
+}
+
+// Cómo debe llamarse la foto para que la web la encuentre sola al subirla a la carpeta del viaje.
+function photoHelp(id) {
+  if (!id) return 'Al crear el lugar verás aquí cómo debe llamarse su foto para subirla al servidor.';
+  const folder = `trips/${store.getTrip().meta.id}/fotos/`;
+  return ['O sube la foto a ', h('code', {}, folder), ' con el nombre ', h('code', {}, `${id}.jpg`),
+    ' (también .png o .webp). Fotos de más: ', h('code', {}, `${id}-2.jpg`), ', ', h('code', {}, `${id}-3.jpg`),
+    '… Si está en la carpeta, se usa esa en lugar del enlace.'];
 }

@@ -28,7 +28,7 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | 🔧 en curso |
 | 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho |
 | 3b | Coordenadas: pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps (ahora dentro de cada ficha) | ✅ hecho |
-| 3c | Lugares: cada lugar en una ficha completa (con sus coordenadas); crear con +, cambiar y borrar. Alojamiento en Datos generales | ✅ hecho, pendiente de revisión |
+| 3c | Lugares: cada lugar en una ficha completa (con sus coordenadas); crear con +, cambiar y borrar. Alojamiento en Datos generales | ✅ hecho |
 | 3d | Días (añadir, quitar, renombrar, reordenar) | ⏳ |
 | 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏳ |
 | 3f | Fotos desde la web: **por decidir** (quizá basta con copiarlas a `fotos/` con el nombre del lugar) | ⏳ |
@@ -256,3 +256,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   (`coordField.js`: pegar, pinchar en el mapa con la cruz, arrastrar el pin) y se guardan con la ficha. La lista de
   lugares marca "sin coordenadas". Alojamiento (nombre, dirección, coordenadas) en Datos generales. Probado con
   Playwright. Pendiente de revisión por el usuario.
+- **2026-12-08** · 3c revisado por el usuario ("queda genial"). Matiz pedido: bajo "Foto de internet" se indica cómo
+  debe llamarse la foto para que se detecte sola (`trips/<viaje>/fotos/<id>.jpg`, `.png`/`.webp`, extras `-2`, `-3`…).
