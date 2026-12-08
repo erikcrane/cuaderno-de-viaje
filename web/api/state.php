@@ -1,8 +1,10 @@
 <?php
-// Estado del viaje (state.json): lo que se ha marcado o movido desde la web.
+// Estado del viaje (state.json): qué lugares se han visitado ("done") y qué días se han cerrado. El plan (día, orden,
+// modo de llegada) va en trip.json (ver _plan.php).
 //   GET  → el estado guardado ({} si aún no hay).
 //   POST { baseRev, state } → lo guarda si baseRev coincide con el guardado; si no, 409 + estado actual.
 require_once __DIR__ . '/_auth.php';
+require_once __DIR__ . '/_plan.php';
 
 $user = requireUser();
 $file = allowedTripDir($user) . '/state.json';
@@ -29,7 +31,9 @@ if ($body['baseRev'] !== $rev) {
 }
 
 if ($raw) file_put_contents("$file.bak", $raw); // copia del estado anterior
-$state = $body['state'];
+// Solo se guarda lo que es del estado, aunque un navegador con una versión anterior mande también el plan.
+$state = ['places' => (object) onlyDone(is_array($body['state']['places'] ?? null) ? $body['state']['places'] : []),
+    'closedDays' => array_values(array_filter((array) ($body['state']['closedDays'] ?? []), 'is_int'))];
 $state['rev'] = $rev + 1;
 $state['updatedAt'] = gmdate('c');
 

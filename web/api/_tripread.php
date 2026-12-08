@@ -1,0 +1,36 @@
+<?php
+// El viaje tal como lo recibe la web: trip.json + las fotos encontradas en su carpeta fotos/ + quién lo está viendo
+// (usuario y rol) + los viajes que ese usuario puede abrir (botón "Viajes"). Lo usan trip.php y plan.php.
+require_once __DIR__ . '/_auth.php';
+
+function sendTrip(string $dir, array $user): never
+{
+    $trip = readJson("$dir/trip.json");
+    $trip['rev'] ??= 0;
+    $trip['photos'] = listPhotos("$dir/fotos", array_column($trip['places'], 'id'));
+    $trip['viewer'] = ['user' => $user['user'], 'role' => $user['role']];
+    $trip['trips'] = visibleTrips($user);
+    sendJson($trip);
+}
+
+// Agrupa las fotos por lugar: "<id>.jpg" es la principal y "<id>-2.jpg", "<id>-3.jpg"… las extra.
+// Se compara con los id reales porque algunos acaban en número (p. ej. "hook-ladder-8").
+function listPhotos(string $folder, array $ids): object
+{
+    $ids = array_flip([...$ids, 'alojamiento']);
+    $photos = [];
+    foreach (is_dir($folder) ? scandir($folder) : [] as $file) {
+        if (!preg_match('/^([a-z0-9-]+)\.(jpe?g|png|webp)$/i', $file, $m)) continue;
+        $base = strtolower($m[1]);
+        if (isset($ids[$base])) {
+            $photos[$base][0] = $file;
+        } elseif (preg_match('/^(.+)-(\d+)$/', $base, $n) && isset($ids[$n[1]])) {
+            $photos[$n[1]][(int) $n[2]] = $file;
+        }
+    }
+    foreach ($photos as &$list) {
+        ksort($list);
+        $list = array_values($list);
+    }
+    return (object) $photos;
+}

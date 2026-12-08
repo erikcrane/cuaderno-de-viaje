@@ -50,12 +50,15 @@ web/                      # lo público (raíz web)
 │   ├── recover.php       # enlace de acceso de un solo uso → siempre a mail.recoveryTo
 │   ├── magic.php         # abre la sesión con ese enlace (pide pulsar "Entrar")
 │   ├── _lib.php          # comunes: carpeta de datos (TRIP_DATA_DIR), viaje pedido, JSON, límites
-│   ├── trip.php          # GET trip.json + fotos encontradas por nombre; POST (editor) para guardarlo
-│   ├── _tripsave.php     # guardar el viaje (rev, 409, validación) y su historial/ (100 copias)
+│   ├── trip.php          # GET el viaje (_tripread.php); POST (editor) para guardarlo
+│   ├── _tripread.php     # el viaje como lo recibe la web: trip.json + fotos encontradas por nombre + usuario + viajes
+│   ├── _tripsave.php     # guardar el viaje (rev, 409, validación, días numerados) y su historial/ (100 copias)
+│   ├── plan.php          # POST cambios del plan desde la vista del viaje (día, orden, modo) → trip.json (editor)
+│   ├── _plan.php         # aplicar esos cambios + paso único de lo que versiones anteriores dejaban en state.json
 │   ├── history.php       # GET versiones anteriores; POST restaurar una (editor)
 │   ├── trips.php         # POST crear un viaje vacío y añadirlo a trips/index.json (editor)
 │   ├── _tripcheck.php    # validación del viaje antes de guardarlo desde el editor
-│   ├── state.php         # GET/POST state.json con rev (409 si otro guardó antes), flock y .bak
+│   ├── state.php         # GET/POST state.json (visitados y días cerrados) con rev (409 si otro guardó antes), flock y .bak
 │   ├── route.php         # tramos por calles (routing.openstreetmap.de) o en metro/bus (Transitous) → routes.json
 │   └── photo.php         # miniaturas (400/1200 px) con GD, guardadas en fotos/.cache
 ├── css/
@@ -68,6 +71,7 @@ web/                      # lo público (raíz web)
 │   ├── main.js           # arranque y rutas (#/dia/N, #/sin-asignar, #/cine, #/consejos)
 │   ├── api.js            # peticiones al servidor (solo transporte) + caché local del viaje
 │   ├── sync.js           # guardado del estado: copia local, cola sin conexión, combinación si hay 409
+│   ├── plan.js           # guardado del plan desde la vista del viaje: cola sin conexión → plan.php → trip.json
 │   ├── store.js          # datos combinados (trip + state), estado de pantalla (ui) y acciones
 │   ├── dom.js            # h() para crear elementos, búsqueda sin acentos, enlace a Google Maps
 │   ├── views/            # una vista por archivo: header, day, unassigned, media, advice, search,
@@ -98,13 +102,28 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   Los iconos del mapa usan HTML, pero solo con números, colores validados e iniciales saneadas.
 - **Cada lugar está en un solo sitio:** un día (`day: N`) o Sin asignar (`day: null`). Películas y Series son
   etiquetas (`tags`), no categorías: se deducen de `media` del lugar.
-- **`state` solo guarda cambios** respecto a `trip.json` (ver `DISENO.md` §4).
+- **`trip.json` es el viaje entero** (regla del usuario): ningún otro archivo puede tener el plan más al día.
+  `state.json` guarda solo el estado del viaje en marcha: qué lugares se han visitado (`done`) y qué días se han cerrado
+  (`closedDays`). El día, el orden, el modo de llegada y "pospuesto del Día N" de cada lugar están en `trip.json`
+  (ver `DISENO.md` §4). `state.php` descarta cualquier otra cosa (por si un navegador tiene la versión anterior).
+- **Plan desde la vista del viaje (plan.js):** "Mover a…", ↑ ↓, el modo de llegada y cerrar día cambian el viaje en
+  `store` y se envían al momento a `plan.php` **solo los campos cambiados de cada lugar**, que el servidor aplica sobre
+  su `trip.json` (sin `baseRev`: dos dispositivos no chocan, gana el último) y responde con el viaje entero. Sin red,
+  esperan en la cola `cuaderno:plan:<viaje>` (se aplican encima del viaje para verlos) y se envían con `online` o al
+  recargar. El servidor se salta valores que no valen (un día quitado) y deja cada día numerado 1, 2, 3…
+  (`renumberDays`, también al guardar desde el editor). Historial: como mucho una copia cada 10 minutos, para que una
+  tanda de ↑ ↓ no gaste las 100. *Por qué no el viaje entero con `baseRev`:* el segundo dispositivo tendría que repetir
+  el cambio, y sin red no se podría mover nada. Consecuencia: si el PC tiene el editor abierto y desde el móvil se
+  mueve algo, al guardar en el PC sale el aviso de "otro editor guardó antes".
+- **Paso único (`migratePlan`):** al abrir un viaje cuyo `state.json` aún tiene plan (versiones anteriores), `trip.php`
+  lo pasa a `trip.json` (con copia en el historial) y deja en `state.json` solo `done`.
 - **Guardado (sync.js):** cada acción de `store` apunta los ids tocados → `sync.save()` guarda copia local, añade los
   ids a la cola `pendientes` y envía el estado entero con `baseRev`. Si el servidor responde 409, se combina: base del
   servidor + lo pendiente de aquí, y se reintenta. Sin red, la cola espera al evento `online` o a la siguiente carga.
-  Aviso abajo: "N cambios sin guardar en el servidor". *Por qué:* sencillo, sin WebSockets, funciona en 1and1.
-- **Días que ya han pasado:** con `meta.startDate`, al abrir la web los lugares no tachados de esos días pasan a
-  Sin asignar (`postponedFrom`). Sin fecha, botón "Cerrar día".
+  Aviso abajo: "N cambios sin guardar en el servidor" (suma el estado y el plan pendientes). *Por qué:* sencillo, sin
+  WebSockets, funciona en 1and1.
+- **Días que ya han pasado:** con `meta.startDate`, al abrir la web (solo un editor: cambia el plan) los lugares no
+  tachados de esos días pasan a Sin asignar (`postponedFrom`, en `trip.json`). Sin fecha, botón "Cerrar día".
 - **Mapa:** fondo de OpenStreetMap; con `map.tiles: "osm-light"` se aclara con un filtro CSS (`.tiles-light`). CARTO se descartó: ahora pide clave. Las líneas siguen las calles: `routes.js` pide al
   servidor los tramos que faltan (de 8 en 8; 1 s entre llamadas al servicio gratuito), los suaviza (Chaikin) y los guarda
   también en el navegador. Mientras faltan, recta tenue. Ferry/teleférico (`routing: none`): recta o `path`.
@@ -138,8 +157,8 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   pesa ~60 KB y así hay un solo camino de guardado. `trip.php` valida (`_tripcheck.php`: estructura, ids únicos,
   referencias, coordenadas; los campos de más se aceptan), guarda el anterior en `historial/trip-AAAAMMDD-HHMMSS-r<rev>.json`
   (las últimas 100) y sube `rev` (dentro de `trip.json`). Si otro editor guardó antes (409) no se combina: se carga su
-  versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). El día y el orden de
-  un lugar que ya existe siguen en `state.json` (el editor los cambia con las acciones de `store`). Mientras el viaje no cambie, la vista Editar no se repinta (no borra lo escrito).
+  versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). Mientras el viaje
+  no cambie, la vista Editar no se repinta (no borra lo escrito).
 - **El editor se organiza por cosas, no por datos** (pedido por el usuario): Datos generales (con el alojamiento) y
   Lugares, donde cada lugar se edita entero en una ficha. Antes había una sección "Coordenadas" aparte: descartada.
 - **Coordenadas (`coordField.js`):** campo de la ficha que se rellena pinchando en el mapa (cursor de cruz), arrastrando
@@ -149,19 +168,18 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   los vuelve a poner (solo hay un campo visible a la vez).
 - **Lugares (3c):** el id se crea del nombre al crear el lugar (sin acentos, con `-2` si ya existe) y no se cambia
   después, porque es el nombre de su foto. Un lugar nuevo empieza en Sin asignar o al final del día elegido (`day`/`order`
-  en `trip.json`). En un lugar que ya existe, el desplegable "Día" llama a `store.moveTo()` (va a `state.json`, como
-  "Mover a…"), antes de guardar la ficha para que al repintarse ya salga el día nuevo. Al borrar uno de un día,
-  `store.tidyDay()` renumera ese día; lo que quede en `state.json` del lugar borrado se ignora.
+  en `trip.json`). Al cambiarle el día en la ficha va al final del nuevo y pierde "pospuesto"; el servidor vuelve a
+  numerar el día que deja (también al borrar un lugar).
 - **Días (3d):** en Datos generales, "Número de días" + título de cada uno + ↑ ↓ para intercambiar un día con el de al
   lado con todos sus lugares (las fechas van con la posición, no con el contenido). `daysField.read()` da `moves`
-  (`{ díaAntes: díaAhora }`; un día quitado no está) y se aplica en los dos sitios donde vive el día de un lugar:
-  `trip.json` (al guardar) y `state.json` con `store.remapDays(moves)` (lugares movidos, "pospuesto del Día N" y días
-  cerrados). Al quitar días con lugares se avisa ("Vas a quitar el Día 7. Sus 8 lugares pasarán a Sin asignar").
+  (`{ díaAntes: díaAhora }`; un día quitado no está) y se aplica al guardar en `trip.json` (día de cada lugar y
+  "pospuesto del Día N") y con `store.remapDays(moves)` a los días cerrados de `state.json`. Al quitar días con lugares se avisa ("Vas a quitar el Día 7. Sus 8 lugares pasarán a Sin asignar").
 - **Zonas:** al escribir salen las ya usadas (`datalist`). Al guardar, si coincide con una salvo mayúsculas o acentos
   se usa la que ya había; si es nueva, se pregunta (evita "Midton" junto a "Midtown").
 - **Historial (3g):** Editar → Historial lista las copias ("Antes del cambio del …", hora del navegador: el servidor manda
   la fecha con su desfase). Restaurar = guardar esa copia como versión nueva (`history.php` → `saveTrip`), así que se
-  puede deshacer. Solo acepta nombres del historial (nada de rutas). No toca `state.json`.
+  puede deshacer: también el día, el orden y el modo de los lugares. Solo acepta nombres del historial (nada de rutas).
+  No toca `state.json` (lo visitado).
 - **Nuevo viaje (3g):** en la pantalla "Viajes", "+ Nuevo viaje" (editor): título, destino e identificador (sale del
   título; nombre de la carpeta, no cambia). `trips.php` crea `trip.json` vacío (1 día, sin lugares, mapa del mundo) y lo
   añade a `index.json`. Si el usuario tiene lista `trips` en `acceso.json`, hay que añadirle el viaje a mano.
@@ -215,7 +233,7 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
      (usuario nuevo: añade `{ "user": "…", "passwordHash": "…", "role": "editor" | "lector", "trips": ["nyc-2026"] }`).
   3. Sube ese `acceso.json` al servidor (en Docker, a la carpeta de datos montada). Vale al momento, sin reiniciar nada.
   Borrar un usuario del archivo lo echa en su siguiente petición.
-- Estado en `privado/trips/<id>/state.json` (+ `.bak`); rutas en `routes.json` (se puede borrar: se recalcula).
+- Estado (visitados y días cerrados) en `privado/trips/<id>/state.json` (+ `.bak`); rutas en `routes.json` (se puede borrar: se recalcula).
 
 ## Registro
 - **2026-12-07** · Diseño (`DISENO.md` + lienzo de pantallas) aprobado por partes. Decisiones: motor genérico +
@@ -316,3 +334,10 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   final) y cada lugar muestra su día y su número. El orden se cambia con ↑ ↓ en la vista del día (decidido: no en el editor).
 - **2026-12-08** · Favicon elegido por el usuario (de 3 propuestas): mapa abierto con ruta de puntos y pin, sobre el
   amarillo de la marca. `favicon.svg` (pestaña) y `apple-touch-icon.png` de 180 px (pantalla de inicio del móvil).
+- **2026-12-08** · Regla del usuario: `trip.json` es el viaje entero; `state.json` solo lo visitado y los días cerrados.
+  Encontrado al cambiar el modo en la tarjeta (iba a `state.json`) y no verlo en la ficha. Ahora "Mover a…", ↑ ↓, el
+  modo y cerrar día van al momento a `trip.json` (`plan.php`, solo lo cambiado, con cola sin conexión), el historial
+  guarda una copia como mucho cada 10 minutos de estos cambios, el servidor numera los días, `state.php` descarta lo
+  demás y `trip.php` pasa una vez a `trip.json` lo que quedara en `state.json`. El cierre automático, solo con editor.
+  Probado: paso único, ↑ ↓/modo/mover y ficha (los dos sentidos), sin conexión y vuelta, dos navegadores a la vez,
+  Restaurar (devuelve el orden), lector, cierre automático, intercambio de días, navegador antiguo, valores malos.

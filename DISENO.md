@@ -112,7 +112,7 @@ Cuando se ve el mapa de toda la ciudad, cada tramo **sigue las calles de forma a
 - (CARTO Positron se descartó al probarlo: ahora exige clave de acceso.)
 
 **Otras reglas**
-- `transportFromPrev` del lugar de llegada dice el modo del tramo. Si falta, se usa `meta.defaultTransport`. Se puede cambiar desde la tarjeta y se guarda en `state.json`.
+- `transportFromPrev` del lugar de llegada dice el modo del tramo. Si falta, se usa `meta.defaultTransport`. Se puede cambiar desde la tarjeta y se guarda en `trip.json`.
 - Un lugar **sin coordenadas** se salta: el tramo va de la parada anterior a la siguiente. En la lista sale con la marca "sin coordenadas".
 
 ## 4. Modelo de datos
@@ -202,17 +202,17 @@ privado/trips/nyc-2026/fotos/
 - Las fotos están en `privado/`, así que solo se ven con sesión iniciada. No se guardan para uso sin conexión.
 - **Si cambias el `id` de un lugar desde el editor, sus fotos se renombran solas.** Si editas el JSON a mano, tendrás que renombrarlas tú.
 
-### `privado/trips/<id>/state.json` (lo genera el servidor; solo guarda diferencias)
+### `privado/trips/<id>/state.json` (lo genera el servidor; solo el estado del viaje en marcha)
+`trip.json` es el viaje entero: el día, el orden, el modo de llegada y "pospuesto del Día N" (`postponedFrom`) de cada
+lugar se guardan en él, también cuando se cambian desde la vista del viaje (`api/plan.php`). `state.json` solo dice qué
+se ha visitado y qué días se han cerrado:
 ```json
 {
   "rev": 42,
   "updatedAt": "2026-02-16T14:03:00Z",
-  "accommodation": null,
   "closedDays": [1, 2],
   "places": {
-    "times-square":  { "done": true },
-    "domino-park":   { "day": null, "postponedFrom": 3 },
-    "hook-ladder-8": { "day": 5, "order": 8, "transportFromPrev": "transit" }
+    "times-square":  { "done": true }
   }
 }
 ```
@@ -359,10 +359,10 @@ Objetivo: no tener que tocar `trip.json` con un editor de texto. Es la fase 4 (v
 - Una lista "Lugares sin coordenadas", para ir rellenándolos uno detrás de otro.
 
 **Reglas para que no choque con `state.json`:**
-- El editor cambia **el contenido** de los lugares (textos, coordenadas, etiquetas). **El día y el orden** se siguen
-  cambiando desde la vista normal (*Mover a…*, ↑ ↓) y se guardan en `state.json`. Así nunca hay dos sitios que digan cosas distintas sobre el día de un lugar.
+- Todo el plan está en `trip.json`: el editor y la vista normal (*Mover a…*, ↑ ↓, cómo se llega) escriben ahí.
+  `state.json` solo guarda lo visitado y los días cerrados. Así nunca hay dos sitios que digan cosas distintas sobre un lugar.
 - Un lugar nuevo se crea en Sin asignar o en el día que elijas.
-- Al borrar un lugar o un día se pide confirmación. Lo que quede en `state.json` de un lugar borrado se ignora.
+- Al borrar un lugar o un día se pide confirmación.
 
 **Guardado seguro:**
 - `POST api/trip.php` (solo editor) valida la estructura antes de escribir.

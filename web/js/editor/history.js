@@ -21,8 +21,9 @@ export function renderHistory() {
 
   return h('div', { class: 'editor-block' },
     h('p', { class: 'muted' }, 'Cada vez que guardas algo en el editor, aquí queda cómo estaba el viaje justo antes ',
-      '(las 100 últimas veces). Restaurar vuelve a esa versión; la de ahora también queda aquí, así que se puede deshacer. ',
-      'Lo marcado como visitado y lo movido desde las vistas de los días no cambia.'),
+      '(las 100 últimas veces). Lo que cambias en las vistas de los días (mover, ↑ ↓, cómo se llega) deja una copia ',
+      'como mucho cada 10 minutos. Restaurar vuelve a esa versión; la de ahora también queda aquí, así que se puede ',
+      'deshacer. Lo marcado como visitado no cambia.'),
     message,
     list);
 }
