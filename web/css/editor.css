@@ -7,6 +7,7 @@
 .editor-form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
 .field small { font-weight: 400; color: var(--muted); }
+.field small code { padding: 0 4px; border-radius: 4px; background: var(--soft); color: var(--ink); font-size: 12px; white-space: nowrap; user-select: all; }
 .field input:not([type="color"]) { padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font-weight: 400; }
 .field input[type="color"] { width: 64px; height: 36px; padding: 2px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); }
 .field .btn { align-self: flex-start; }
