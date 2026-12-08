@@ -122,7 +122,8 @@ Pasos completos (imagen, permisos, stack de Portainer): `README.md` §5. En resu
 1. `git clone` en el NAS y `docker build -t cuaderno:local .` (Portainer no compila: el stack usa la imagen ya hecha,
    con `pull_policy: never`; sin `-t` la imagen queda sin nombre y sale "pull access denied for cuaderno").
 2. `privado/` (`siteUrl` público, `mail.devLog: false`) en la carpeta de volúmenes y `correo.env` en la de secretos,
-   con `chown -R 1000:1000`, carpetas 700, archivos 600 y `correo.env` 400.
+   con `chown -R 1000:1000`, carpetas 700, archivos 600 y `correo.env` 400. `git clone` no trae los datos: se copian a
+   mano (sin `sesiones/` ni demás restos de las pruebas); con la carpeta vacía, `trip.php` responde 500.
 3. Stack con rutas absolutas y la red del proxy (externa). En el proxy: el dominio → `cuaderno`, puerto 80, HTTPS.
 4. Actualizar: `git pull && docker build -t cuaderno:local .` y recrear el stack. Registros: `docker logs cuaderno`.
 *Por qué así:* la cuenta SMTP va como secreto (no queda en la imagen ni en `docker inspect`); la IP real del visitante la
@@ -198,3 +199,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   `fchmodat2`, que el Docker antiguo del NAS bloquea). Imagen fijada a `php:8.4-apache-bookworm`.
 - **2026-12-08** · Despliegue con Portainer: la imagen se compila a mano (`docker build -t cuaderno:local .`) y el stack
   la usa con `pull_policy: never`. Pasos, permisos (1000:1000, 700/600/400) y stack de ejemplo en `README.md` §5.
+- **2026-12-08** · `umask 077` en Apache (`Dockerfile`): lo que crea la web en `/data` sale 600/700, solo para el
+  usuario 1000 (probado). README §5: qué copiar a la carpeta de datos, el 500 si está vacía, y por qué esos permisos bastan.

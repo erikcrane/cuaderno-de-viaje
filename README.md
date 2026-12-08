@@ -134,8 +134,21 @@ Los comandos van en el servidor, por SSH (con `sudo` si hace falta).
    docker build -t cuaderno:local .
    docker images | grep cuaderno      # debe salir "cuaderno   local"
    ```
-2. **Datos.** Copia tu carpeta `privado/` (con `siteUrl` en la dirección pública y `devLog: false`) a la carpeta de
-   volúmenes del servidor, por ejemplo `/ruta/volumenes/cuaderno/privado`.
+2. **Datos.** La carpeta de volúmenes empieza vacía: `git clone` no trae los datos, hay que copiarlos desde tu ordenador.
+   Dentro tiene que quedar directamente esto (no otra carpeta `privado/` dentro):
+   ```text
+   /ruta/volumenes/cuaderno/privado/   ← se monta en /data
+   ├── acceso.json                     ← con "siteUrl": "https://tu-dominio" y "devLog": false
+   └── trips/index.json, trips/<id>/trip.json (y fotos/)
+   ```
+   No copies `sesiones/`, `intentos/`, `tokens.json` ni `correo-dev.log` de tus pruebas en local, ni hace falta
+   `acceso.example.json`. Por ejemplo, desde tu ordenador y luego en el servidor:
+   ```bash
+   scp -r privado-servidor usuario@servidor:~/          # una copia de privado/ con siteUrl y devLog ya cambiados
+   cp -r ~/privado-servidor/. /ruta/volumenes/cuaderno/privado/ && rm -rf ~/privado-servidor
+   ```
+   Si la carpeta está vacía o falta `acceso.json`, la web responde "No se ha podido cargar el viaje: el servidor
+   respondió 500".
 3. **Cuenta SMTP.** Copia tu `correo.env` a la carpeta de secretos, por ejemplo `/ruta/secretos/cuaderno/correo.env`.
 4. **Dueño y permisos.** Apache atiende con el usuario 1000, que tiene que poder escribir en los datos y leer el secreto.
    Nadie más necesita acceso:
@@ -146,8 +159,12 @@ Los comandos van en el servidor, por SSH (con `sudo` si hace falta).
    chmod 400 /ruta/secretos/cuaderno/correo.env
    ls -ln /ruta/volumenes/cuaderno/privado /ruta/secretos/cuaderno/correo.env   # dueño 1000 1000
    ```
-   Lo que crea después el contenedor (estado, rutas, sesiones…) ya sale a nombre de 1000:1000. Si vuelves a copiar a
-   mano un archivo (por ejemplo `acceso.json`), repite el `chown` y el `chmod 600`.
+   Con eso la web puede hacer todo lo que necesita, porque el dueño (1000) puede escribir en las carpetas y los
+   archivos: guardar `state.json` y su `.bak`, `routes.json`, las sesiones, los intentos y los enlaces, y las
+   miniaturas en `fotos/.cache`. Grupo y otros no necesitan nada.
+   - Lo que crea después el contenedor ya sale a nombre de 1000:1000 y con 600/700 (la imagen pone `umask 077`).
+   - Si tu usuario del servidor es el 1000 (`id tu-usuario`), puedes editar los datos a mano sin `sudo` y sin tocar
+     permisos. Si es otro y copias un archivo a mano (por ejemplo `acceso.json`), repite el `chown` y el `chmod 600`.
 5. **Stack** (en Portainer, o un `docker-compose.yml` propio). Rutas absolutas: en Portainer `./` no es la carpeta del
    repositorio. La red es la del proxy y tiene que existir (`docker network create cuaderno_app_net`, y conecta a ella
    el contenedor del proxy con `docker network connect cuaderno_app_net <proxy>`):
