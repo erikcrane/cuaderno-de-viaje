@@ -1,0 +1,19 @@
+/* Editor del viaje (#/editar): menú de secciones y formularios. Solo en el PC. */
+.edit-link { display: inline-flex; align-items: center; text-decoration: none; }
+.edit-link.active { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.editor-sections { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor-sections a { color: inherit; text-decoration: none; }
+
+.editor-form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.field small { font-weight: 400; color: var(--muted); }
+.field input:not([type="color"]) { padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font-weight: 400; }
+.field input[type="color"] { width: 64px; height: 36px; padding: 2px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); }
+.field .btn { align-self: flex-start; }
+.form-actions { display: flex; align-items: center; gap: 12px; }
+.form-message { margin: 0; font-size: 13px; white-space: pre-line; }
+.form-message.error { color: #A3261B; }
+
+@media (max-width: 899px) {
+  .edit-link { display: none; }
+}

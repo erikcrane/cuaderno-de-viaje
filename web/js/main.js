@@ -1,5 +1,5 @@
 // Arranque: carga el viaje, monta la cabecera y el mapa, y repinta al cambiar el estado o la URL.
-// Rutas: #/dia/N · #/sin-asignar · #/cine · #/consejos
+// Rutas: #/dia/N · #/sin-asignar · #/cine · #/consejos · #/editar/<sección>
 import * as api from './api.js';
 import * as sync from './sync.js';
 import * as store from './store.js';
@@ -10,18 +10,27 @@ import { renderUnassigned } from './views/unassigned.js';
 import { renderMedia } from './views/media.js';
 import { renderAdvice } from './views/advice.js';
 import { renderSearch } from './views/search.js';
+import { renderEditor } from './editor/editor.js';
 
-const views = { dia: renderDay, 'sin-asignar': renderUnassigned, cine: renderMedia, consejos: renderAdvice };
+const views = { dia: renderDay, 'sin-asignar': renderUnassigned, cine: renderMedia, consejos: renderAdvice, editar: renderEditor };
 const listEl = document.getElementById('list');
 let nav;
 
 function route() {
-  const [, view = 'dia', arg = '1'] = location.hash.split('/');
+  const [, view = 'dia', arg = view === 'editar' ? 'general' : '1'] = location.hash.split('/');
   return views[view] ? { view, arg } : { view: 'dia', arg: '1' };
+}
+
+// Título y color del viaje (pueden cambiar desde el editor).
+function applyTheme() {
+  const { meta } = store.getTrip();
+  document.title = meta.title;
+  document.documentElement.style.setProperty('--accent', meta.theme?.accent || '#F2B705');
 }
 
 function render() {
   const r = route();
+  applyTheme();
   renderNav(nav, store.ui.query ? {} : r);
   const view = store.ui.query ? renderSearch : views[r.view];
   listEl.replaceChildren(view(r.arg));
@@ -64,8 +73,6 @@ async function start() {
   const trip = await api.loadTrip(new URLSearchParams(location.search).get('trip'));
   store.init(trip, await sync.loadState(trip.meta.id, store.emit));
   store.autoCloseDays();
-  document.title = trip.meta.title;
-  document.documentElement.style.setProperty('--accent', trip.meta.theme?.accent || '#F2B705');
   nav = mountHeader(document.getElementById('top'));
   map.init(document.getElementById('map'));
   setupBottomNav();
