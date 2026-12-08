@@ -125,15 +125,60 @@ Abre http://localhost:8080. El servidor de pruebas de PHP no lee `.htaccess`, as
 ## 5. Docker (servidor propio con proxy inverso)
 
 El contenedor no publica puertos. Está pensado para ir detrás de un proxy inverso que ponga el HTTPS en la misma red de Docker.
+Los comandos van en el servidor, por SSH (con `sudo` si hace falta).
 
-1. `git clone` del repositorio en el servidor.
-2. Copia dentro tu carpeta `privado/`, con `siteUrl` en la dirección pública y `devLog: false`, y tu `correo.env`.
-3. Apache atiende con el usuario 1000, que tiene que poder escribir en los datos: `chown -R 1000:1000 privado correo.env`.
-4. En `docker-compose.yml`, descomenta `networks` y pon el nombre de la red del proxy.
-5. `docker compose up -d --build`
-6. En el proxy: tu dominio → host `cuaderno`, puerto `80`, con certificado SSL y forzando HTTPS.
+1. **Código y imagen.** Clona el repositorio y compila la imagen con el nombre que usa el compose (`-t` es obligatorio:
+   sin él la imagen queda sin nombre y el despliegue falla con "pull access denied for cuaderno"):
+   ```bash
+   git clone https://github.com/erikcrane/cuaderno-de-viaje.git && cd cuaderno-de-viaje
+   docker build -t cuaderno:local .
+   docker images | grep cuaderno      # debe salir "cuaderno   local"
+   ```
+2. **Datos.** Copia tu carpeta `privado/` (con `siteUrl` en la dirección pública y `devLog: false`) a la carpeta de
+   volúmenes del servidor, por ejemplo `/ruta/volumenes/cuaderno/privado`.
+3. **Cuenta SMTP.** Copia tu `correo.env` a la carpeta de secretos, por ejemplo `/ruta/secretos/cuaderno/correo.env`.
+4. **Dueño y permisos.** Apache atiende con el usuario 1000, que tiene que poder escribir en los datos y leer el secreto.
+   Nadie más necesita acceso:
+   ```bash
+   chown -R 1000:1000 /ruta/volumenes/cuaderno/privado /ruta/secretos/cuaderno/correo.env
+   find /ruta/volumenes/cuaderno/privado -type d -exec chmod 700 {} +
+   find /ruta/volumenes/cuaderno/privado -type f -exec chmod 600 {} +
+   chmod 400 /ruta/secretos/cuaderno/correo.env
+   ls -ln /ruta/volumenes/cuaderno/privado /ruta/secretos/cuaderno/correo.env   # dueño 1000 1000
+   ```
+   Lo que crea después el contenedor (estado, rutas, sesiones…) ya sale a nombre de 1000:1000. Si vuelves a copiar a
+   mano un archivo (por ejemplo `acceso.json`), repite el `chown` y el `chmod 600`.
+5. **Stack** (en Portainer, o un `docker-compose.yml` propio). Rutas absolutas: en Portainer `./` no es la carpeta del
+   repositorio. La red es la del proxy y tiene que existir (`docker network create cuaderno_app_net`, y conecta a ella
+   el contenedor del proxy con `docker network connect cuaderno_app_net <proxy>`):
+   ```yaml
+   services:
+     cuaderno:
+       image: cuaderno:local
+       pull_policy: never          # la imagen es local: que no la busque en Docker Hub
+       container_name: cuaderno
+       restart: unless-stopped
+       environment:
+         TZ: Europe/Madrid
+       secrets:
+         - cuaderno_env
+       volumes:
+         - "/ruta/volumenes/cuaderno/privado:/data"
+       networks:
+         - cuaderno_app_net
+   secrets:
+     cuaderno_env:
+       file: /ruta/secretos/cuaderno/correo.env
+   networks:
+     cuaderno_app_net:
+       external: true
+   ```
+6. **Proxy:** tu dominio → host `cuaderno`, puerto `80`, con certificado SSL y forzando HTTPS.
 
-- **Actualizar:** `git pull && docker compose up -d --build`. Los datos no se tocan.
+- **Actualizar:** `git pull && docker build -t cuaderno:local .` y recrea el contenedor (en Portainer, "Update the
+  stack"). Los datos no se tocan.
+- **Sin Portainer**, desde la carpeta del repositorio: con `privado/` y `correo.env` dentro y la red puesta en
+  `docker-compose.yml`, `docker compose up -d --build` compila y arranca a la vez.
 - **Registros:** `docker logs cuaderno` muestra las peticiones con la IP real del visitante, los errores y las líneas
   `[cuaderno]` de seguridad (entradas, fallos, bloqueos, enlaces de recuperación). Para ver solo estas últimas:
   `docker logs cuaderno 2>&1 | grep "cuaderno\]"`.

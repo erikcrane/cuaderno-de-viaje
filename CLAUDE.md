@@ -118,12 +118,13 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
 ## Despliegue en el NAS (Docker detrás de un proxy inverso)
 Igual que el proyecto `operaciones`: contenedor `cuaderno` sin puertos, el proxy llega por la red de Docker.
 Dominio, NAS y usuarios reales: solo en la memoria local de Claude y en `privado/` (no en este repositorio público).
-1. `git clone https://github.com/erikcrane/cuaderno-de-viaje.git` en el NAS.
-2. Copiar a mano dentro: `privado/` (con `acceso.json`: `siteUrl` con la dirección pública, `mail.devLog: false`)
-   y `correo.env` (de `correo.env.ejemplo`, con el login y la clave SMTP de Brevo). `chown -R 1000:1000 privado correo.env`.
-3. En `docker-compose.yml`, descomentar `networks` y poner la red del proxy. `docker compose up -d --build`.
-4. En el proxy: el dominio → `cuaderno`, puerto 80, Let's Encrypt + forzar HTTPS.
-5. Actualizar: `git pull && docker compose up -d --build`. Registros: `docker logs cuaderno`.
+Pasos completos (imagen, permisos, stack de Portainer): `README.md` §5. En resumen:
+1. `git clone` en el NAS y `docker build -t cuaderno:local .` (Portainer no compila: el stack usa la imagen ya hecha,
+   con `pull_policy: never`; sin `-t` la imagen queda sin nombre y sale "pull access denied for cuaderno").
+2. `privado/` (`siteUrl` público, `mail.devLog: false`) en la carpeta de volúmenes y `correo.env` en la de secretos,
+   con `chown -R 1000:1000`, carpetas 700, archivos 600 y `correo.env` 400.
+3. Stack con rutas absolutas y la red del proxy (externa). En el proxy: el dominio → `cuaderno`, puerto 80, HTTPS.
+4. Actualizar: `git pull && docker build -t cuaderno:local .` y recrear el stack. Registros: `docker logs cuaderno`.
 *Por qué así:* la cuenta SMTP va como secreto (no queda en la imagen ni en `docker inspect`); la IP real del visitante la
 pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), así el bloqueo por intentos funciona.
 
@@ -195,3 +196,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   guardar estado, miniaturas, Transitous, el secreto se lee. Falta: probar en el NAS el envío real por Brevo.
 - **2026-12-08** · NAS: la imagen fallaba al compilar GD con "Cannot change mode … Bad address" (Debian trixie usa
   `fchmodat2`, que el Docker antiguo del NAS bloquea). Imagen fijada a `php:8.4-apache-bookworm`.
+- **2026-12-08** · Despliegue con Portainer: la imagen se compila a mano (`docker build -t cuaderno:local .`) y el stack
+  la usa con `pull_policy: never`. Pasos, permisos (1000:1000, 700/600/400) y stack de ejemplo en `README.md` §5.
