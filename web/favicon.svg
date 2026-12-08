@@ -1,0 +1,9 @@
+<!-- Icono de la web: cuaderno de viaje abierto (mapa con ruta y pin) sobre el amarillo de la marca. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#F2B705"/>
+  <path d="M8 16 L31 13 V52 L8 55 Z" fill="#F4F1EA"/>
+  <path d="M56 16 L33 13 V52 L56 55 Z" fill="#FFFFFF"/>
+  <path d="M14 46 C 18 38, 24 40, 26 32" fill="none" stroke="#1B1F24" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5.5"/>
+  <path d="M44 20a7 7 0 0 1 7 7c0 5-7 12-7 12s-7-7-7-12a7 7 0 0 1 7-7z" fill="#1B1F24"/>
+  <circle cx="44" cy="27" r="2.5" fill="#F2B705"/>
+</svg>
