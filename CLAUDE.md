@@ -41,6 +41,7 @@ web/                      # lo público (raíz web)
 ├── index.html            # esqueleto: cabecera, lista, mapa, pestañas del móvil
 ├── login.html            # entrar y "¿Has olvidado la contraseña?" (js/login.js, css/login.css)
 ├── robots.txt            # que no la indexen
+├── favicon.svg, apple-touch-icon.png   # icono: mapa abierto con ruta y pin (el PNG, para la pantalla de inicio del móvil)
 ├── .htaccess             # direcciones bonitas (Apache): /nyc-2026/… se sirve como …?trip=nyc-2026
 ├── api/
 │   ├── _auth.php         # sesión, roles, límite de intentos, cabecera anti-CSRF
@@ -313,3 +314,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   "Películas y series". Ahora sale siempre y crea las etiquetas Películas/Series al guardar el primer título de cada tipo.
 - **2026-12-08** · Editar → Lugares: la lista sale en el orden de la ruta (Día 1 · 1, 2, 3…, Día 2…, Sin asignar al
   final) y cada lugar muestra su día y su número. El orden se cambia con ↑ ↓ en la vista del día (decidido: no en el editor).
+- **2026-12-08** · Favicon elegido por el usuario (de 3 propuestas): mapa abierto con ruta de puntos y pin, sobre el
+  amarillo de la marca. `favicon.svg` (pestaña) y `apple-touch-icon.png` de 180 px (pantalla de inicio del móvil).
