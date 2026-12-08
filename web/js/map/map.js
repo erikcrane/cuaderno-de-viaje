@@ -1,7 +1,7 @@
 // Mapa Leaflet: dibuja alojamiento, días visibles (pines + líneas) y capas secundarias.
 // Se redibuja entero en cada cambio: con menos de 100 lugares es instantáneo y mucho más simple.
 import * as store from '../store.js';
-import { dayPin, homePin, extraPin } from './icons.js';
+import { dayPin, homePin, extraPin, editPin } from './icons.js';
 import { drawLegs, fetchMissing, loadRoutes, resetMissing } from './routes.js';
 import { mountLegend, renderLegend } from './legend.js';
 import { renderSheet } from './sheet.js';
@@ -14,6 +14,9 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 let map;
 let layer;
 let needsFit = true; // encuadrar las capas visibles en cuanto el mapa se vea
+let picker = null;    // editor de coordenadas: recibe [lat, lng] al pinchar en el mapa o soltar el pin
+
+const round = (ll) => [+ll.lat.toFixed(6), +ll.lng.toFixed(6)];
 
 export function init(el) {
   const { center, zoom, tiles } = store.getTrip().map;
@@ -21,6 +24,7 @@ export function init(el) {
   el.classList.toggle('tiles-light', tiles === 'osm-light');
   L.tileLayer(TILES_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  map.on('click', (e) => picker?.(round(e.latlng)));
   mountLegend(el.parentElement, fitVisible);
   loadRoutes(store.getTrip().meta.id, update).then(update);
 }
@@ -29,6 +33,18 @@ export function init(el) {
 export function getView() {
   const c = map.getCenter();
   return { center: [+c.lat.toFixed(5), +c.lng.toFixed(5)], zoom: map.getZoom() };
+}
+
+// El editor de coordenadas activa (con una función) o quita (null) el modo de colocar puntos.
+export function setPicker(fn) {
+  picker = fn;
+  map?.getContainer().classList.toggle('picking', Boolean(fn));
+}
+
+// Centra el mapa en un punto sin alejarlo (el editor, al elegir un lugar que ya tiene coordenadas).
+export function showPoint(lat, lng) {
+  needsFit = false; // que el encuadre pendiente de la vista no lo deshaga
+  map.setView([lat, lng], Math.max(map.getZoom(), 16), { animate: false });
 }
 
 export const requestFit = () => { needsFit = true; };
@@ -72,6 +88,11 @@ export function update() {
     if (tag) add(p, extraPin(store.tag(tag)));
     else if (ui.showUnassigned && p.day == null) add(p, extraPin(null));
   });
+
+  if (ui.pin) {
+    L.marker([ui.pin.lat, ui.pin.lng], { icon: editPin(), draggable: true, zIndexOffset: 1000 })
+      .on('dragend', (e) => picker?.(round(e.target.getLatLng()))).addTo(layer);
+  }
 
   renderLegend();
   renderSheet(map.getContainer().parentElement);

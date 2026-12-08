@@ -8,8 +8,8 @@ RUN apt-get update \
     && docker-php-ext-install gd \
     && rm -rf /var/lib/apt/lists/*
 
-# rewrite: direcciones bonitas (web/.htaccess). remoteip: IP real detrás del proxy (docker/apache.conf).
-RUN a2enmod rewrite remoteip
+# rewrite: direcciones bonitas. headers: Cache-Control de web/.htaccess. remoteip: IP real detrás del proxy (docker/apache.conf).
+RUN a2enmod rewrite headers remoteip
 COPY docker/apache.conf /etc/apache2/conf-enabled/cuaderno.conf
 
 # La web. Los datos (privado/) NO van en la imagen: se montan en /data (ver docker-compose.yml).

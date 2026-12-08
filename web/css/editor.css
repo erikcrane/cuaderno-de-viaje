@@ -14,6 +14,19 @@
 .form-message { margin: 0; font-size: 13px; white-space: pre-line; }
 .form-message.error { color: #A3261B; }
 
+/* Coordenadas: el elegido arriba (fijo al bajar por la lista) y la lista de lugares. */
+.coord-active { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2px solid #D7263D; border-radius: var(--radius); background: var(--card); box-shadow: 0 4px 14px rgba(27, 31, 36, .12); }
+.coord-active h2 { font-size: 18px; }
+.coord-active p { margin: 0; }
+.coord-active .btn.small { align-self: flex-start; }
+.coord-paste { display: flex; gap: 6px; }
+.coord-paste input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; }
+.coord-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.coord-item { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: left; }
+.coord-item small { color: var(--muted); font-size: 12px; }
+.coord-item .badge { margin: 2px 0 0; }
+.coord-item.active { border: 2px solid #D7263D; }
+
 @media (max-width: 899px) {
   .edit-link { display: none; }
 }
