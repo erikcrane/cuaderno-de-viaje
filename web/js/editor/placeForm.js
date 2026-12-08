@@ -1,6 +1,6 @@
 // Editor · ficha de un lugar, completa: crear, cambiar y borrar. Las coordenadas se pegan o se pinchan en el mapa
-// (coordField.js). El día y el orden se cambian desde las vistas normales (Mover a…, ↑ ↓): aquí solo se elige en qué
-// día empieza un lugar nuevo.
+// (coordField.js). El día se elige aquí (se guarda en state.json, como al moverlo desde la vista del día); el orden
+// dentro del día se cambia con ↑ ↓ en la vista del día.
 import { h, norm, mapsUrl } from '../dom.js';
 import * as store from '../store.js';
 import { saveTrip } from './save.js';
@@ -23,7 +23,8 @@ export function placeForm(id, { onDone }) {
   const p = trip.places.find((x) => x.id === id) || { media: [] };
   const isNew = !id;
   const option = (value, label, selected) => h('option', { value, selected }, label);
-  const zones = [...new Set(trip.places.map((x) => x.zone).filter(Boolean))].sort();
+  const zones = [...new Set(trip.places.map((x) => x.zone).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  const currentDay = isNew ? null : store.place(id).day;
   const mediaRows = h('div', { class: 'media-rows' }, p.media.map((m) => mediaRow(m.id, m.note)));
   const coords = coordField(p.lat, p.lng, mapsUrl({ name: p.name, address: p.address }, trip.meta.destination));
   message.say('');
@@ -31,9 +32,12 @@ export function placeForm(id, { onDone }) {
   const form = h('form', { class: 'editor-form', onsubmit: submit },
     h('button', { type: 'button', class: 'btn small back', onclick: () => onDone(null) }, '← Volver a la lista'),
     h('h2', {}, isNew ? 'Nuevo lugar' : p.name),
-    !isNew && placeInfo(p),
     field('Nombre', input('name', p.name, { required: true, maxlength: 200 })),
-    field('Zona', input('zone', p.zone, { list: 'zonas-lugar' })),
+    field('Día', h('select', { name: 'day' }, option('', 'Sin asignar', currentDay == null),
+      store.days().map((d) => option(String(d.n), d.title ? `Día ${d.n} · ${d.title}` : `Día ${d.n}`, d.n === currentDay))),
+    'Va al final del día. El orden dentro del día se cambia con ↑ ↓ en la vista del día.'),
+    field('Zona', input('zone', p.zone, { list: 'zonas-lugar', placeholder: 'Escribe y elige una de la lista' }),
+      'Al escribir salen las zonas que ya has usado: elige una para que los lugares de la misma zona salgan juntos.'),
     h('datalist', { id: 'zonas-lugar' }, zones.map((z) => h('option', { value: z }))),
     field('Dirección', input('address', p.address)),
     coords.el,
@@ -48,8 +52,6 @@ export function placeForm(id, { onDone }) {
     field('Foto de internet (opcional)', input('image', p.image, { type: 'url', placeholder: 'https://…' }), photoHelp(p.id)),
     h('div', { class: 'field' }, h('span', {}, 'Películas y series'), mediaRows,
       h('button', { type: 'button', class: 'btn small', onclick: () => mediaRows.append(mediaRow()) }, '+ Añadir película o serie')),
-    isNew && field('Dónde empieza', h('select', { name: 'day' }, option('', 'Sin asignar'),
-      store.days().map((d) => option(String(d.n), `Día ${d.n} · ${d.title}`)))),
     h('div', { class: 'form-actions' },
       h('button', { class: 'btn primary' }, isNew ? 'Crear' : 'Guardar'),
       !isNew && h('button', { type: 'button', class: 'btn danger', onclick: remove }, 'Borrar'),
@@ -62,7 +64,7 @@ export function placeForm(id, { onDone }) {
     const f = new FormData(form);
     const data = {
       name: f.get('name').trim(),
-      zone: orNull(f.get('zone')),
+      zone: matchZone(orNull(f.get('zone')), zones),
       address: orNull(f.get('address')),
       description: orNull(f.get('description')),
       tips: readLines(f.get('tips')),
@@ -72,15 +74,19 @@ export function placeForm(id, { onDone }) {
         .filter((m) => m.id),
       image: orNull(f.get('image')),
     };
+    if (data.zone && !zones.includes(data.zone)
+      && !confirm(`«${data.zone}» es una zona nueva. ¿La creo? Si querías una de las que ya hay, elígela de la lista.`)) return;
     if (f.get('noLocation')) data.noLocation = true;
     const ll = coords.read();
     if (!ll) return message.say('Las coordenadas no son válidas: pega «lat, lng» o un enlace de Google Maps.', true);
     [data.lat, data.lng] = ll;
     const savedId = isNew ? newId(data.name, trip.places) : id;
+    const day = f.get('day') ? Number(f.get('day')) : null;
     message.say('Guardando…');
+    // El día va a state.json (como "Mover a…"). Antes de guardar la ficha, para que al repintarse ya salga el nuevo.
+    if (!isNew && day !== currentDay) store.moveTo(id, day);
     const problem = await saveTrip((copy) => {
       if (isNew) {
-        const day = f.get('day') ? Number(f.get('day')) : null;
         const order = day ? Math.max(0, ...store.placesOfDay(day).map((x) => x.order)) + 1 : null;
         copy.places.push({ id: savedId, ...data, day, order });
       } else {
@@ -116,10 +122,9 @@ function mediaRow(mediaId = '', note = '') {
   return row;
 }
 
-// En qué día está.
-function placeInfo(p) {
-  const { day } = store.place(p.id);
-  return h('p', { class: 'muted place-info' }, day ? `Día ${day}` : 'Sin asignar');
+// Si la zona escrita es una que ya existe salvo mayúsculas o acentos ("midtown"), se usa la que ya había ("Midtown").
+function matchZone(zone, zones) {
+  return zones.find((z) => norm(z) === norm(zone)) ?? zone;
 }
 
 // Cómo debe llamarse la foto para que la web la encuentre sola al subirla a la carpeta del viaje.

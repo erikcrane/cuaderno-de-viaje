@@ -100,6 +100,21 @@ export function tidyDay(n) {
   commit();
 }
 
+// Los días cambian de número (moves: { díaAntes: díaAhora }; si un día se quitó, no está) en lo guardado en
+// state.json: lugares movidos desde la web y días cerrados. Lo de un día quitado pasa a Sin asignar.
+export function remapDays(moves) {
+  Object.entries(state.places).filter(([, saved]) => saved.day != null).forEach(([id, saved]) => {
+    const day = moves[saved.day] ?? null;
+    if (day !== saved.day) set(id, day == null ? { day: null, order: null } : { day });
+  });
+  Object.values(state.places).filter((saved) => saved.postponedFrom).forEach((saved) => {
+    saved.postponedFrom = moves[saved.postponedFrom] ?? null; // la marca "pospuesto del Día N"
+  });
+  state.closedDays = state.closedDays.map((d) => moves[d]).filter(Boolean);
+  changed.add(CLOSED_DAYS);
+  commit();
+}
+
 export function toggleDone(id) {
   set(id, { done: !place(id).done });
   commit();
