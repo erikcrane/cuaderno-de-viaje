@@ -19,6 +19,9 @@ export function h(tag, attrs = {}, ...children) {
 // Texto en minúsculas y sin acentos, para buscar.
 export const norm = (text) => (text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Identificador a partir de un nombre: "Café Lalo" → "cafe-lalo" (minúsculas, sin acentos, guiones).
+export const slug = (text) => norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
 // Enlace a Google Maps: por coordenadas si las hay, si no por nombre + dirección + destino.
 export function mapsUrl(place, destination) {
   const query = place.lat != null

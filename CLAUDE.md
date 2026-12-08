@@ -30,9 +30,9 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 3b | Coordenadas: pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps (ahora dentro de cada ficha) | ✅ hecho |
 | 3c | Lugares: cada lugar en una ficha completa (con sus coordenadas); crear con +, cambiar y borrar. Alojamiento en Datos generales | ✅ hecho |
 | 3d | Días: número, títulos e intercambio (↑ ↓) en Datos generales; día de cada lugar en su ficha; zonas sin erratas | ✅ hecho, pendiente de revisión |
-| 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏳ |
-| 3f | Fotos desde la web: **por decidir** (quizá basta con copiarlas a `fotos/` con el nombre del lugar) | ⏳ |
-| 3g | JSON en bruto, restaurar versión anterior, nuevo viaje / duplicar | ⏳ |
+| 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏸ aplazado hasta preparar otro viaje |
+| 3f | Fotos: enlace de internet en la ficha o copiarlas a `fotos/` con el nombre que indica la ficha | ✅ resuelto sin subida desde la web |
+| 3g | Historial (100 versiones) con Restaurar + Nuevo viaje vacío (el JSON en bruto en la web, descartado) | ✅ hecho, pendiente de revisión |
 | 4 | Despliegue en 1and1/IONOS y pruebas en campo | ⏳ |
 
 ## Estructura
@@ -49,7 +49,10 @@ web/                      # lo público (raíz web)
 │   ├── recover.php       # enlace de acceso de un solo uso → siempre a mail.recoveryTo
 │   ├── magic.php         # abre la sesión con ese enlace (pide pulsar "Entrar")
 │   ├── _lib.php          # comunes: carpeta de datos (TRIP_DATA_DIR), viaje pedido, JSON, límites
-│   ├── trip.php          # GET trip.json + fotos encontradas por nombre; POST (editor) con rev, 409 e historial/
+│   ├── trip.php          # GET trip.json + fotos encontradas por nombre; POST (editor) para guardarlo
+│   ├── _tripsave.php     # guardar el viaje (rev, 409, validación) y su historial/ (100 copias)
+│   ├── history.php       # GET versiones anteriores; POST restaurar una (editor)
+│   ├── trips.php         # POST crear un viaje vacío y añadirlo a trips/index.json (editor)
 │   ├── _tripcheck.php    # validación del viaje antes de guardarlo desde el editor
 │   ├── state.php         # GET/POST state.json con rev (409 si otro guardó antes), flock y .bak
 │   ├── route.php         # tramos por calles (routing.openstreetmap.de) o en metro/bus (Transitous) → routes.json
@@ -71,7 +74,9 @@ web/                      # lo público (raíz web)
 │   ├── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
 │   └── editor/           # editor (vista #/editar y sus secciones), save (guardar el viaje), general (datos generales),
 │                         # places (lista de lugares), placeForm (ficha de un lugar), coordField (campo de coordenadas),
-│                         # parseCoords (leer lo que se pega de Google Maps), daysField (días) y fields (piezas comunes)
+│                         # parseCoords (leer lo que se pega de Google Maps), daysField (días), history (historial),
+│                         # mediaField (películas y series de la ficha)
+│                         # y fields (piezas comunes)
 └── vendor/leaflet/       # Leaflet 1.9.4 copiado en local (funciona sin conexión)
 privado/                  # datos (fuera de la web en Docker; bloqueado con .htaccess en IONOS)
 ├── acceso.example.json   # plantilla de usuarios y correo (el real, acceso.json, no va a git)
@@ -131,9 +136,9 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   `baseRev`); después vuelve a cargar el viaje del servidor y `store.setTrip()` repinta todo. *Por qué entero:* el viaje
   pesa ~60 KB y así hay un solo camino de guardado. `trip.php` valida (`_tripcheck.php`: estructura, ids únicos,
   referencias, coordenadas; los campos de más se aceptan), guarda el anterior en `historial/trip-AAAAMMDD-HHMMSS-r<rev>.json`
-  (las últimas 20) y sube `rev` (dentro de `trip.json`). Si otro editor guardó antes (409) no se combina: se carga su
-  versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). El editor nunca toca
-  día ni orden: eso sigue en `state.json`. Mientras el viaje no cambie, la vista Editar no se repinta (no borra lo escrito).
+  (las últimas 100) y sube `rev` (dentro de `trip.json`). Si otro editor guardó antes (409) no se combina: se carga su
+  versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). El día y el orden de
+  un lugar que ya existe siguen en `state.json` (el editor los cambia con las acciones de `store`). Mientras el viaje no cambie, la vista Editar no se repinta (no borra lo escrito).
 - **El editor se organiza por cosas, no por datos** (pedido por el usuario): Datos generales (con el alojamiento) y
   Lugares, donde cada lugar se edita entero en una ficha. Antes había una sección "Coordenadas" aparte: descartada.
 - **Coordenadas (`coordField.js`):** campo de la ficha que se rellena pinchando en el mapa (cursor de cruz), arrastrando
@@ -153,6 +158,19 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   cerrados). Al quitar días con lugares se avisa ("Vas a quitar el Día 7. Sus 8 lugares pasarán a Sin asignar").
 - **Zonas:** al escribir salen las ya usadas (`datalist`). Al guardar, si coincide con una salvo mayúsculas o acentos
   se usa la que ya había; si es nueva, se pregunta (evita "Midton" junto a "Midtown").
+- **Historial (3g):** Editar → Historial lista las copias ("Antes del cambio del …", hora del navegador: el servidor manda
+  la fecha con su desfase). Restaurar = guardar esa copia como versión nueva (`history.php` → `saveTrip`), así que se
+  puede deshacer. Solo acepta nombres del historial (nada de rutas). No toca `state.json`.
+- **Nuevo viaje (3g):** en la pantalla "Viajes", "+ Nuevo viaje" (editor): título, destino e identificador (sale del
+  título; nombre de la carpeta, no cambia). `trips.php` crea `trip.json` vacío (1 día, sin lugares, mapa del mundo) y lo
+  añade a `index.json`. Si el usuario tiene lista `trips` en `acceso.json`, hay que añadirle el viaje a mano.
+- **Películas y series en la ficha (`mediaField.js`):** se escribe el título y salen los que existen (`datalist`). Si
+  no existe, aparece el desplegable de tipo (las etiquetas del viaje) y se crea al guardar, tras preguntar y sugerir
+  parecidos ("¿querías decir «Spider-Man (saga)»?"). Al comparar dan igual mayúsculas, acentos, espacios y signos.
+  Sin etiquetas en el viaje, el campo no sale.
+- **Lo especial de cada viaje** (películas y series en NYC; anime y manga, historia… en otros) ya son etiquetas (`tags`)
+  del `trip.json`: la pestaña y el mapa salen de ellas. Quedan fijos 4 textos con "película" (ficha del lugar y
+  buscador). Crear y renombrar etiquetas desde la web se decidirá con el siguiente viaje (3e aplazado).
 - **Caché:** `web/.htaccess` pone `Cache-Control: no-cache` al HTML, JS y CSS (el navegador pregunta y recibe 304 si no
   cambió). *Por qué:* tras actualizar, la caché del navegador o del proxy servía el JS viejo. En el proxy (NPM), sin
   "Cache Assets".
@@ -271,3 +289,11 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   Playwright (7→8→6 días, cambio de día desde la ficha, zonas). Añadido después, pedido por el usuario: ↑ ↓ para
   intercambiar días y aviso más claro al quitarlos. Probado (títulos, lugares de trip.json y de state.json, tachados,
   pospuestos y días cerrados siguen a su día). Pendiente de revisión por el usuario.
+- **2026-12-08** · 3d revisado por el usuario. Decidido: 3e aplazado (lo propio de cada viaje se personalizará cuando
+  se prepare otro); 3f resuelto (enlace o carpeta `fotos/`); JSON en bruto en la web, descartado (mejor un editor de
+  texto). 3g: Historial con Restaurar (100 copias, antes 20) y "+ Nuevo viaje". Probado con Playwright (restaurar,
+  nombres de archivo raros → 404, lector 403, crear viaje, id repetido, viaje vacío funciona y se edita). Pendiente de
+  revisión por el usuario.
+- **2026-12-08** · Idea del usuario: en la ficha del lugar, escribir el título de una película o serie; si no existe,
+  se elige su tipo y se crea al guardar. Con comparación tolerante y sugerencia de parecidos (en las pruebas, "Spider-Man"
+  frente a "Spider-Man (saga)" y "Tienes un e-mail" frente a "Tienes un email"). Pendiente de revisión por el usuario.
