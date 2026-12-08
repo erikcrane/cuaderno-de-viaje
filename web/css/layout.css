@@ -54,3 +54,5 @@ body { display: flex; flex-direction: column; }
   .bottom-nav button { min-height: 52px; border: 0; border-top: 3px solid transparent; background: none; font-size: 13px; font-weight: 600; color: var(--muted); }
   .bottom-nav button.active { border-top-color: var(--accent); color: var(--ink); }
 }
+.new-trip-box { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.new-trip-box [hidden] { display: none; }

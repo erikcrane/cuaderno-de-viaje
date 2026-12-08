@@ -5,10 +5,12 @@ import * as store from '../store.js';
 import { setPicker } from '../map/map.js';
 import { renderGeneral } from './general.js';
 import { renderPlaces } from './places.js';
+import { renderHistory } from './history.js';
 
 const SECTIONS = [
   { id: 'general', label: 'Datos generales', render: renderGeneral },
   { id: 'lugares', label: 'Lugares', render: renderPlaces },
+  { id: 'historial', label: 'Historial', render: renderHistory },
 ];
 
 // La lista se repinta en cada cambio del estado: si el viaje no ha cambiado se devuelve la misma vista,

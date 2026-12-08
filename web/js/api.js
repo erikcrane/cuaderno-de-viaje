@@ -40,6 +40,13 @@ export async function loadTrip(tripId = openedWith) {
 // Si no es válido, lanza un error con data.errors (la lista que da el servidor).
 export const saveTrip = (trip) => request(`api/trip.php${query(trip.meta.id)}`, { baseRev: trip.rev ?? 0, trip });
 
+// Historial de versiones del viaje (editor): la lista y volver a una de ellas (mismo resultado que saveTrip).
+export const fetchHistory = async (tripId) => (await request(`api/history.php${query(tripId)}`)).data;
+export const restoreVersion = (tripId, file, baseRev) => request(`api/history.php${query(tripId)}`, { file, baseRev });
+
+// Crea un viaje vacío (editor). Devuelve { id, visible }.
+export const createTrip = async (trip) => (await request('api/trips.php', trip)).data;
+
 export const fetchState = async (tripId) => (await request(`api/state.php${query(tripId)}`)).data;
 
 // Devuelve { status: 200, data: { rev } } o { status: 409, data: { state } } si otro dispositivo guardó antes.

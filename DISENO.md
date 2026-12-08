@@ -334,6 +334,11 @@ Se recomienda usar uno como principal durante el viaje y el otro como copia o es
 
 ## 10. Editor del viaje en la web (vista PC, solo rol editor)
 
+> **Cómo quedó al hacerlo (paso 3):** ver `CLAUDE.md`. Cambios respecto a este diseño: el editor se organiza por
+> cosas (Datos generales con días y alojamiento; Lugares con una ficha completa por lugar, coordenadas incluidas;
+> Historial); el día de un lugar se elige en su ficha; películas, consejos y etiquetas quedan aplazados; sin JSON en
+> bruto ni subida de fotos; historial de 100 copias.
+
 Objetivo: no tener que tocar `trip.json` con un editor de texto. Es la fase 4 (ver §11).
 
 **Se edita con formularios:**

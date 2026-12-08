@@ -29,7 +29,7 @@ privado/                     ← junto a web/ (en Docker se monta en /data)
 ```
 
 El servidor crea solo el resto: `state.json` (lo marcado y movido), `routes.json` (rutas ya calculadas; se puede
-borrar), `historial/` (copias de `trip.json` al guardar desde el editor; las últimas 20), `sesiones/`, `intentos/`,
+borrar), `historial/` (copias de `trip.json` al guardar desde el editor; las últimas 100, se recuperan en Editar → Historial), `sesiones/`, `intentos/`,
 `tokens.json` y, en pruebas, `correo-dev.log`.
 
 ## 1. Usuarios y acceso: `privado/acceso.json`
@@ -109,6 +109,9 @@ Cada viaje es una carpeta con su `trip.json`. El `id` solo puede tener minúscul
 - **Fotos:** `fotos/<id-del-lugar>.jpg` (también `.png` y `.webp`). Las extra van como `-2`, `-3`… y la del alojamiento
   se llama `alojamiento.jpg`. También vale `"image": "https://…"` en el lugar.
 - Todos los campos están explicados en [`DISENO.md`](DISENO.md) §4.
+
+**Viaje nuevo:** en la pantalla "Viajes", un editor puede pulsar "+ Nuevo viaje": se crea su carpeta con un `trip.json`
+vacío y se añade a `index.json`. Después se rellena desde Editar (o a mano, con un editor de texto).
 
 **Direcciones:** cada viaje se abre en `https://viajes.example.com/<id>/` (en Apache), o con `?trip=<id>`. El botón
 "Viajes" de la cabecera los lista.
