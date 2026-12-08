@@ -28,3 +28,11 @@ export const extraPin = (tag) => L.divIcon({
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 });
+
+// Editor de coordenadas: el punto que se está colocando (se puede arrastrar).
+export const editPin = () => L.divIcon({
+  className: '',
+  html: '<span class="pin-edit" aria-hidden="true"></span>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 26],
+});

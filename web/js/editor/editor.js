@@ -2,19 +2,38 @@
 // Cambia el contenido del viaje (trip.json); el día y el orden de los lugares se siguen cambiando desde las vistas normales.
 import { h } from '../dom.js';
 import * as store from '../store.js';
+import { setPicker } from '../map/map.js';
 import { renderGeneral } from './general.js';
+import { renderCoords, setCoords } from './coords.js';
 
+// onPick: lo que hace la sección al pinchar en el mapa (si no tiene, el mapa se comporta como siempre).
 const SECTIONS = [
   { id: 'general', label: 'Datos generales', render: renderGeneral },
+  { id: 'coordenadas', label: 'Coordenadas', render: renderCoords, onPick: setCoords },
 ];
 
 // La lista se repinta en cada cambio del estado: si el viaje no ha cambiado se devuelve la misma vista,
 // para no borrar lo que se esté escribiendo en el formulario.
 let last = { trip: null, section: null, el: null };
 
+// Una sección pide volver a pintarse (p. ej. al elegir otro lugar) aunque el viaje no haya cambiado.
+export function refreshEditor() {
+  last.trip = null;
+  store.emit();
+}
+
+// Al cambiar de vista o de sección: se vuelve a pintar y el mapa deja el modo de colocar puntos.
+// (Se registra antes que el de main.js, así que va primero.)
+addEventListener('hashchange', () => {
+  last.trip = null;
+  store.ui.pin = null;
+  setPicker(null);
+});
+
 export function renderEditor(arg) {
   if (!store.canEdit()) return h('p', { class: 'view' }, 'Solo los editores pueden cambiar el viaje.');
   const section = SECTIONS.find((s) => s.id === arg) || SECTIONS[0];
+  setPicker(section.onPick || null);
   if (last.trip === store.getTrip() && last.section === section) return last.el;
 
   const el = h('section', { class: 'view editor' },

@@ -26,8 +26,8 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 2d | Repositorio en GitHub (sincronizar con el NAS) | ✅ hecho |
 | 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | ✅ (falta probar el correo por Brevo) |
 | 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | 🔧 en curso |
-| 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho, pendiente de revisión |
-| 3b | Coordenadas: lista de lugares sin ellas, pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps | ⏳ |
+| 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho |
+| 3b | Coordenadas: lista de lugares sin ellas, pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps | ✅ hecho, pendiente de revisión |
 | 3c | Lugares: crear, editar y borrar | ⏳ |
 | 3d | Alojamiento y días (añadir, quitar, renombrar, reordenar) | ⏳ |
 | 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏳ |
@@ -69,7 +69,8 @@ web/                      # lo público (raíz web)
 │   ├── views/            # una vista por archivo: header, day, unassigned, media, advice, search,
 │   │                     # placeCard (tarjeta), parts (piezas compartidas), trips (pantalla "Viajes")
 │   ├── map/              # map (Leaflet), icons, routes (líneas), legend (capas), sheet (ficha)
-│   └── editor/           # editor (vista #/editar y sus secciones), save (guardar el viaje), general (datos generales)
+│   └── editor/           # editor (vista #/editar y sus secciones), save (guardar el viaje), general (datos generales),
+│                         # coords (coordenadas) y parseCoords (leer lo que se pega de Google Maps)
 └── vendor/leaflet/       # Leaflet 1.9.4 copiado en local (funciona sin conexión)
 privado/                  # datos (fuera de la web en Docker; bloqueado con .htaccess en IONOS)
 ├── acceso.example.json   # plantilla de usuarios y correo (el real, acceso.json, no va a git)
@@ -132,6 +133,13 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   (las últimas 20) y sube `rev` (dentro de `trip.json`). Si otro editor guardó antes (409) no se combina: se carga su
   versión y se avisa para repetir el cambio (*por qué:* editar a la vez desde dos sitios será raro). El editor nunca toca
   día ni orden: eso sigue en `state.json`. Mientras el viaje no cambie, la vista Editar no se repinta (no borra lo escrito).
+- **Coordenadas (3b):** se pinchan en el mapa, se arrastra el pin rojo o se pega lo de Google Maps (texto `lat, lng`,
+  enlace con `!3d…!4d…` = el sitio exacto, o `@lat,lng` = centro de la vista; los enlaces cortos no llevan coordenadas).
+  Cada punto se guarda al momento y, si el lugar no tenía, pasa solo al siguiente sin coordenadas. El mapa sabe de esto
+  solo por `map.setPicker(fn)` (pinchar) y `store.ui.pin` (pin arrastrable); `editor.js` los quita al cambiar de vista.
+- **Caché:** `web/.htaccess` pone `Cache-Control: no-cache` al HTML, JS y CSS (el navegador pregunta y recibe 304 si no
+  cambió). *Por qué:* tras actualizar, la caché del navegador o del proxy servía el JS viejo. En el proxy (NPM), sin
+  "Cache Assets".
 - **El `trip.json` bueno es el del servidor** desde que se edita en la web: para probar en local con datos al día, traer
   antes la copia del NAS.
 
@@ -227,3 +235,8 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   con Datos generales (título, destino, fecha de inicio, zona horaria, moneda, color, vista inicial del mapa). Probado con
   curl (guardar, 409, lector 403, sin cabecera 403, inválido 422 con la lista de errores) y Playwright (guardar, error del
   servidor, recargar, sin botón en el móvil, lector sin acceso). Pendiente de revisión por el usuario.
+- **2026-12-08** · 3a revisado por el usuario en el NAS (el problema era la caché de NPM → `Cache-Control: no-cache` en
+  `.htaccess`, `mod_headers` en la imagen, y "Cache Assets" desactivado en NPM).
+- **2026-12-08** · 3b: sección Coordenadas (pinchar, arrastrar el pin, pegar coordenadas o enlace de Google Maps, botón
+  "Buscar en Google Maps", pasa solo al siguiente sin coordenadas, "Quitar"). Probado con Playwright (10 textos de
+  ejemplo, pegar, pinchar, arrastrar, enlace corto, salir del editor). Pendiente de revisión por el usuario.

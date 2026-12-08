@@ -19,6 +19,7 @@ export const ui = {
   visibleTags: new Set(),   // capas de etiquetas visibles (peliculas, series…)
   showUnassigned: false,
   showAccommodation: true,
+  pin: null,                // editor de coordenadas: { lat, lng } del punto que se está colocando
 };
 
 // savedState es el mismo objeto que guarda sync.js: se completa sin copiarlo.

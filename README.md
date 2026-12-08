@@ -192,6 +192,8 @@ Los comandos van en el servidor, por SSH (con `sudo` si hace falta).
        external: true
    ```
 6. **Proxy:** tu dominio → host `cuaderno`, puerto `80`, con certificado SSL y forzando HTTPS.
+   No actives la caché de archivos del proxy (en Nginx Proxy Manager, "Cache Assets"): después de actualizar se
+   seguiría viendo la versión anterior. La web ya le dice al navegador que pregunte si hay versión nueva.
 
 - **Actualizar:** `git pull && docker build -t cuaderno:local .` y recrea el contenedor (en Portainer, "Update the
   stack"). Los datos no se tocan.
