@@ -167,7 +167,9 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
 - **Películas y series en la ficha (`mediaField.js`):** se escribe el título y salen los que existen (`datalist`). Si
   no existe, aparece el desplegable de tipo (las etiquetas del viaje) y se crea al guardar, tras preguntar y sugerir
   parecidos ("¿querías decir «Spider-Man (saga)»?"). Al comparar dan igual mayúsculas, acentos, espacios y signos.
-  Sin etiquetas en el viaje, el campo no sale.
+  El campo sale siempre: el tipo ofrece las etiquetas del viaje y, si faltan, Películas y Series, que se añaden al
+  viaje al guardar el primer título de ese tipo (así un viaje nuevo, sin etiquetas, también puede tenerlos). Provisional
+  hasta el siguiente viaje (3e).
 - **Sin viaje que abrir** (no queda ninguno, o el pedido se borró): `trip.php` responde 404 con `missing`, los viajes
   que existen (`visibleTrips`: los de `index.json` cuya carpeta existe) y el pedido; la web muestra la pantalla "Viajes"
   sin "Volver", con aviso y "Salir", y al editor el formulario de viaje nuevo ya abierto si no hay ninguno. La copia del
@@ -307,3 +309,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
 - **2026-12-08** · Encontrado por el usuario: sin `index.json` ni carpeta del viaje salía un error. Ahora sale la
   pantalla "Viajes" para crear uno (o elegir otro si el pedido no existe). Probado sin carpeta `trips/`, con lector sin
   viajes, con un viaje pedido que no existe y en Apache con dirección bonita (`/nyc-2026/` → `../japon-2027/`).
+- **2026-12-08** · Encontrado por el usuario al empezar NYC de cero: en un viaje sin etiquetas no salía el campo
+  "Películas y series". Ahora sale siempre y crea las etiquetas Películas/Series al guardar el primer título de cada tipo.
