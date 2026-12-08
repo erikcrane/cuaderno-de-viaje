@@ -4,12 +4,11 @@ import { h } from '../dom.js';
 import * as store from '../store.js';
 import { setPicker } from '../map/map.js';
 import { renderGeneral } from './general.js';
-import { renderCoords, setCoords } from './coords.js';
+import { renderPlaces } from './places.js';
 
-// onPick: lo que hace la sección al pinchar en el mapa (si no tiene, el mapa se comporta como siempre).
 const SECTIONS = [
   { id: 'general', label: 'Datos generales', render: renderGeneral },
-  { id: 'coordenadas', label: 'Coordenadas', render: renderCoords, onPick: setCoords },
+  { id: 'lugares', label: 'Lugares', render: renderPlaces },
 ];
 
 // La lista se repinta en cada cambio del estado: si el viaje no ha cambiado se devuelve la misma vista,
@@ -33,8 +32,10 @@ addEventListener('hashchange', () => {
 export function renderEditor(arg) {
   if (!store.canEdit()) return h('p', { class: 'view' }, 'Solo los editores pueden cambiar el viaje.');
   const section = SECTIONS.find((s) => s.id === arg) || SECTIONS[0];
-  setPicker(section.onPick || null);
   if (last.trip === store.getTrip() && last.section === section) return last.el;
+  // Vista nueva: sin pin ni cursor de cruz, salvo que la ficha tenga un campo de coordenadas (coordField los pone).
+  store.ui.pin = null;
+  setPicker(null);
 
   const el = h('section', { class: 'view editor' },
     h('header', { class: 'view-head' }, h('div', { class: 'eyebrow' }, 'Editar el viaje'), h('h1', {}, section.label)),

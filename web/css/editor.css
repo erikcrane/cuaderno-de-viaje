@@ -14,18 +14,28 @@
 .form-message { margin: 0; font-size: 13px; white-space: pre-line; }
 .form-message.error { color: #A3261B; }
 
-/* Coordenadas: el elegido arriba (fijo al bajar por la lista) y la lista de lugares. */
-.coord-active { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2px solid #D7263D; border-radius: var(--radius); background: var(--card); box-shadow: 0 4px 14px rgba(27, 31, 36, .12); }
-.coord-active h2 { font-size: 18px; }
-.coord-active p { margin: 0; }
-.coord-active .btn.small { align-self: flex-start; }
-.coord-paste { display: flex; gap: 6px; }
-.coord-paste input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; }
-.coord-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.coord-item { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: left; }
-.coord-item small { color: var(--muted); font-size: 12px; }
-.coord-item .badge { margin: 2px 0 0; }
-.coord-item.active { border: 2px solid #D7263D; }
+/* Campo de coordenadas (pegar o pinchar en el mapa) y lista de lugares. */
+.coord-input { display: flex; gap: 6px; }
+.coord-input input { flex: 1; min-width: 0; }
+.field small.error { color: #A3261B; }
+.item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.item-btn { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: left; }
+.item-btn small { color: var(--muted); font-size: 12px; }
+.item-btn .badge { margin: 2px 0 0; }
+
+/* Lugares: lista con buscador y ficha. */
+.places-tools { display: flex; gap: 8px; }
+.places-tools input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; }
+.editor-form h2 { font-size: 20px; }
+.editor-form .back { align-self: flex-start; }
+.place-info { margin: 0; }
+.field textarea, .field select { padding: 8px 10px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font: inherit; font-weight: 400; resize: vertical; }
+.check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+.check-row input { margin-top: 3px; }
+.media-rows { display: flex; flex-direction: column; gap: 6px; }
+.media-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.media-row select, .media-row input { min-width: 0; padding: 6px 8px; border: 1px solid #CFC8B8; border-radius: 8px; background: var(--card); font-weight: 400; }
+.btn.danger { border-color: #A3261B; color: #A3261B; }
 
 @media (max-width: 899px) {
   .edit-link { display: none; }

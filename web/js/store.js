@@ -94,6 +94,12 @@ function renumber(n) {
   if (n != null) placesOfDay(n).forEach((p, i) => set(p.id, { order: i + 1 }));
 }
 
+// Tras borrar un lugar desde el editor: el día vuelve a quedar numerado seguido.
+export function tidyDay(n) {
+  renumber(n);
+  commit();
+}
+
 export function toggleDone(id) {
   set(id, { done: !place(id).done });
   commit();
