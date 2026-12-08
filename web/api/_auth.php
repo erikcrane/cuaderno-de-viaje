@@ -90,6 +90,14 @@ function requireEditor(array $user): void
     if (($user['role'] ?? '') !== 'editor') sendJson(['error' => 'Solo lectura'], 403);
 }
 
+// Viajes de trips/index.json que existen y que el usuario puede ver (campo opcional "trips" en acceso.json).
+function visibleTrips(array $user): array
+{
+    $index = readJson(dataDir() . '/trips/index.json')['trips'] ?? [];
+    return array_values(array_filter($index, fn($t) => tripExists($t['id'] ?? '')
+        && (!isset($user['trips']) || in_array($t['id'], $user['trips'], true))));
+}
+
 // Carpeta del viaje pedido, si el usuario puede verlo (campo opcional "trips" en acceso.json).
 function allowedTripDir(array $user): string
 {

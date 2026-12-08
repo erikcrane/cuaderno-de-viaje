@@ -29,6 +29,7 @@ writeJson("$dir/trip.json", $trip);
 $indexFile = dataDir() . '/trips/index.json';
 $index = readJson($indexFile) ?? ['default' => $id, 'trips' => []];
 $index['trips'][] = ['id' => $id, 'title' => $title];
+if (!tripExists($index['default'] ?? '')) $index['default'] = $id; // el de por defecto ya no existía (o no había)
 writeJson($indexFile, $index);
 // Un usuario con lista "trips" en acceso.json solo ve esos viajes: hay que añadirle el nuevo allí.
 sendJson(['id' => $id, 'visible' => !isset($user['trips'])]);

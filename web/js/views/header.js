@@ -45,7 +45,7 @@ export function mountHeader(el) {
     h('label', { class: 'search' }, search),
     button,
     store.canEdit() && h('a', { class: 'logout edit-link', href: '#/editar' }, 'Editar'),
-    h('button', { type: 'button', class: 'logout', onclick: openTripPicker }, 'Viajes'),
+    h('button', { type: 'button', class: 'logout', onclick: () => openTripPicker() }, 'Viajes'),
     h('button', { type: 'button', class: 'logout', title: `Sesión de ${store.getTrip().viewer?.user}`, onclick: logout }, 'Salir'),
   );
   return nav;

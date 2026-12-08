@@ -9,15 +9,24 @@ function dataDir(): string
     return getenv('TRIP_DATA_DIR') ?: dirname(__DIR__, 2) . '/privado';
 }
 
-// Carpeta del viaje pedido (?trip=id, o el de por defecto). Si no existe, responde 404.
-function tripDir(): string
+// Id del viaje pedido (?trip=id) o, si no se pide ninguno, el de por defecto de trips/index.json ('' si no hay).
+function tripId(): string
 {
     $id = $_GET['trip'] ?? readJson(dataDir() . '/trips/index.json')['default'] ?? '';
-    $dir = dataDir() . "/trips/$id";
-    if (!is_string($id) || !preg_match('/^[a-z0-9-]+$/', $id) || !is_dir($dir)) {
-        sendJson(['error' => 'Viaje no encontrado'], 404);
-    }
-    return $dir;
+    return is_string($id) ? $id : '';
+}
+
+function tripExists(string $id): bool
+{
+    return preg_match('/^[a-z0-9-]+$/', $id) && is_dir(dataDir() . "/trips/$id");
+}
+
+// Carpeta del viaje pedido. Si no existe, responde 404.
+function tripDir(): string
+{
+    $id = tripId();
+    if (!tripExists($id)) sendJson(['error' => 'Viaje no encontrado'], 404);
+    return dataDir() . "/trips/$id";
 }
 
 function readJson(string $file): ?array

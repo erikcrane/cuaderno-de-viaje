@@ -25,14 +25,14 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 2c | Login, sesiones, roles (editor/lector) y recuperación por correo | ✅ hecho |
 | 2d | Repositorio en GitHub (sincronizar con el NAS) | ✅ hecho |
 | 2e | Docker en el NAS: comprobar que todo funciona, incluida la recuperación de contraseña | ✅ (falta probar el correo por Brevo) |
-| 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | 🔧 en curso |
+| 3 | Editor del viaje en la vista PC (formularios, coordenadas desde el mapa o pegadas, historial) | ✅ hecho (3e aplazado) |
 | 3a | Base: `POST trip.php` (validación, rev, historial) + vista Editar con Datos generales | ✅ hecho |
 | 3b | Coordenadas: pinchar en el mapa, arrastrar el pin, pegar texto o enlace de Google Maps (ahora dentro de cada ficha) | ✅ hecho |
 | 3c | Lugares: cada lugar en una ficha completa (con sus coordenadas); crear con +, cambiar y borrar. Alojamiento en Datos generales | ✅ hecho |
 | 3d | Días: número, títulos e intercambio (↑ ↓) en Datos generales; día de cada lugar en su ficha; zonas sin erratas | ✅ hecho, pendiente de revisión |
 | 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏸ aplazado hasta preparar otro viaje |
 | 3f | Fotos: enlace de internet en la ficha o copiarlas a `fotos/` con el nombre que indica la ficha | ✅ resuelto sin subida desde la web |
-| 3g | Historial (100 versiones) con Restaurar + Nuevo viaje vacío (el JSON en bruto en la web, descartado) | ✅ hecho, pendiente de revisión |
+| 3g | Historial (100 versiones) con Restaurar + Nuevo viaje vacío (el JSON en bruto en la web, descartado) | ✅ hecho |
 | 4 | Despliegue en 1and1/IONOS y pruebas en campo | ⏳ |
 
 ## Estructura
@@ -168,6 +168,11 @@ correo.env.ejemplo        # plantilla de la cuenta SMTP (el real, correo.env, no
   no existe, aparece el desplegable de tipo (las etiquetas del viaje) y se crea al guardar, tras preguntar y sugerir
   parecidos ("¿querías decir «Spider-Man (saga)»?"). Al comparar dan igual mayúsculas, acentos, espacios y signos.
   Sin etiquetas en el viaje, el campo no sale.
+- **Sin viaje que abrir** (no queda ninguno, o el pedido se borró): `trip.php` responde 404 con `missing`, los viajes
+  que existen (`visibleTrips`: los de `index.json` cuya carpeta existe) y el pedido; la web muestra la pantalla "Viajes"
+  sin "Volver", con aviso y "Salir", y al editor el formulario de viaje nuevo ya abierto si no hay ninguno. La copia del
+  navegador solo se usa sin conexión (si no, se vería un viaje borrado). Al crear, si el viaje por defecto de
+  `index.json` no existe, pasa a serlo el nuevo.
 - **Lo especial de cada viaje** (películas y series en NYC; anime y manga, historia… en otros) ya son etiquetas (`tags`)
   del `trip.json`: la pestaña y el mapa salen de ellas. Quedan fijos 4 textos con "película" (ficha del lugar y
   buscador). Crear y renombrar etiquetas desde la web se decidirá con el siguiente viaje (3e aplazado).
@@ -297,3 +302,8 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
 - **2026-12-08** · Idea del usuario: en la ficha del lugar, escribir el título de una película o serie; si no existe,
   se elige su tipo y se crea al guardar. Con comparación tolerante y sugerencia de parecidos (en las pruebas, "Spider-Man"
   frente a "Spider-Man (saga)" y "Tienes un e-mail" frente a "Tienes un email"). Pendiente de revisión por el usuario.
+- **2026-12-08** · Paso 3 probado por el usuario en el NAS: funciona. Pendiente para otra sesión: Playwright con `uv`
+  (fuera del proyecto, sin Python en el repo) y discutir el paso 4 (IONOS y pruebas en campo).
+- **2026-12-08** · Encontrado por el usuario: sin `index.json` ni carpeta del viaje salía un error. Ahora sale la
+  pantalla "Viajes" para crear uno (o elegir otro si el pedido no existe). Probado sin carpeta `trips/`, con lector sin
+  viajes, con un viaje pedido que no existe y en Apache con dirección bonita (`/nyc-2026/` → `../japon-2027/`).
