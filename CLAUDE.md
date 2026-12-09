@@ -218,7 +218,9 @@ Pasos completos (imagen, permisos, stack de Portainer): `README.md` §5. En resu
 pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), así el bloqueo por intentos funciona.
 
 ## Desarrollo local
-- Revisión visual: Playwright (Chromium sin ventana) en la carpeta temporal de la sesión, con capturas de escritorio y móvil.
+- Revisión visual: Playwright (Chromium sin ventana) con capturas de escritorio y móvil. Instalado fuera del proyecto,
+  en un venv: `~/herramientas/playwright/bin/python script.py` (los scripts de prueba, en la carpeta temporal de la sesión).
+  Actualizar: `~/herramientas/playwright/bin/pip install -U playwright` y `…/bin/python -m playwright install chromium`.
 - PHP 8.4 instalado en WSL. Servidor de pruebas: `cd web && PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080` → http://localhost:8080
   (con varios procesos: si no, mientras `route.php` calcula rutas, las fotos y demás peticiones esperan).
 - Con otros datos: `TRIP_DATA_DIR=/ruta/a/datos php -S 127.0.0.1:8081` (`trip.php` lee esa variable).
