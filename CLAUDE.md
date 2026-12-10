@@ -33,7 +33,24 @@ todo lo propio de un viaje está en JSON** (`privado/trips/<id>/trip.json`).
 | 3e | Películas y series, consejos, etiquetas y modos de transporte | ⏸ aplazado hasta preparar otro viaje |
 | 3f | Fotos: enlace de internet en la ficha o copiarlas a `fotos/` con el nombre que indica la ficha | ✅ resuelto sin subida desde la web |
 | 3g | Historial (100 versiones) con Restaurar + Nuevo viaje vacío (el JSON en bruto en la web, descartado) | ✅ hecho |
-| 4 | Despliegue en 1and1/IONOS y pruebas en campo | ⏳ |
+| 4 | Preparar el viaje: pruebas en campo y precauciones del NAS (ver abajo) | ⏳ |
+| — | Despliegue en 1and1/IONOS | ⏸ descartado por ahora: se queda en el NAS (código preparado por si hace falta) |
+
+**Paso 4 · antes de salir de viaje** (decidido con el usuario el 2026-12-10):
+1. Abrir la web en todos los móviles que se vayan a usar, entrar y recorrer todos los días: se guardan el viaje, las
+   rutas y las fotos vistas, para que funcione aunque el NAS se caiga.
+2. QNAP: encenderse solo tras un corte de luz (Panel de control → Energía → Restaurar energía). El contenedor ya
+   vuelve solo (`restart: unless-stopped`).
+3. Aviso si la web deja de responder (p. ej. UptimeRobot, gratis).
+4. Backup automático de `privado/` (`trip.json`, `state.json`, `historial/`, `fotos/`): Hyper Backup o tarea programada.
+5. Comprobar IP fija o DDNS en el router.
+6. Probar el correo de recuperación por Brevo.
+
+*Por qué el NAS y no IONOS:* con el NAS caído la web sigue funcionando en los móviles donde ya se abrió (viaje, mapa,
+rutas calculadas, tachar y mover: los cambios esperan en cola); solo se pierde la sincronización entre dispositivos,
+entrar desde uno nuevo, rutas nuevas y fotos no vistas. A cambio, el NAS da backups a su manera, Docker y libertad para
+cambiar cosas. IONOS queda como plan B: se despliega copiando archivos (probado en Apache en subcarpeta), pero no hay
+forma automática de sincronizar los datos entre los dos servidores.
 
 ## Estructura
 ```text
@@ -343,3 +360,5 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   demás y `trip.php` pasa una vez a `trip.json` lo que quedara en `state.json`. El cierre automático, solo con editor.
   Probado: paso único, ↑ ↓/modo/mover y ficha (los dos sentidos), sin conexión y vuelta, dos navegadores a la vez,
   Restaurar (devuelve el orden), lector, cierre automático, intercambio de días, navegador antiguo, valores malos.
+- **2026-12-10** · Decidido con el usuario: la web se queda en el NAS (IONOS descartado por ahora). El paso 4 pasa a ser
+  preparar el viaje (pruebas en campo y precauciones del NAS).
