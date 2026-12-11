@@ -33,7 +33,7 @@ addEventListener('hashchange', () => {
 
 export function renderEditor(arg) {
   if (!store.canEdit()) return h('p', { class: 'view' }, 'Solo los editores pueden cambiar el viaje.');
-  const section = SECTIONS.find((s) => s.id === arg) || SECTIONS[0];
+  const section = SECTIONS.find((s) => s.id === arg) || SECTIONS[1]; // por defecto, Lugares
   if (last.trip === store.getTrip() && last.section === section) return last.el;
   // Vista nueva: sin pin ni cursor de cruz, salvo que la ficha tenga un campo de coordenadas (coordField los pone).
   store.ui.pin = null;

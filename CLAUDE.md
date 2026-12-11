@@ -362,3 +362,7 @@ pone `mod_remoteip` desde `X-Forwarded-For` (solo si viene de una red privada), 
   Restaurar (devuelve el orden), lector, cierre automático, intercambio de días, navegador antiguo, valores malos.
 - **2026-12-10** · Decidido con el usuario: la web se queda en el NAS (IONOS descartado por ahora). El paso 4 pasa a ser
   preparar el viaje (pruebas en campo y precauciones del NAS).
+- **2026-12-11** · Encontrado por el usuario: en metro las líneas salían cortadas. Transitous manda algunos transbordos a
+  pie sin dibujo (andar entre andenes, hasta ~500 m) y `routes.js` los saltaba. Ahora cada etapa empieza donde acabó la
+  anterior y el transbordo sin dibujo se pinta recto, a pie. Sin cambios en `routes.json` (vale lo ya guardado).
+- **2026-12-11** · Pedido por el usuario: el botón "Editar" abre la sección Lugares (antes, Datos generales).

@@ -48,12 +48,16 @@ function drawLeg(layer, a, b, mode, color) {
   if (!route[0]?.points) return drawLine(layer, smooth([ll(a), ...route, ll(b)]), mode, color, true);
   // Transporte público: cada etapa con su estilo (lo que se hace andando, como "a pie").
   const walk = store.getTrip().transportModes.find((m) => m.routing === 'foot') || mode;
-  const parts = route.filter((part) => part.points.length); // los transbordos en la misma estación llegan vacíos
-  if (!parts.length) return drawLine(layer, [ll(a), ll(b)], mode, color, true);
-  parts.forEach((part, i) => {
-    const points = [...(i === 0 ? [ll(a)] : []), ...part.points, ...(i === parts.length - 1 ? [ll(b)] : [])];
+  // Cada etapa empieza donde acabó la anterior. Los transbordos llegan a veces sin dibujo (andar de un andén a otro,
+  // hasta 500 m): se pintan rectos de una línea a la siguiente, para que no quede un hueco.
+  let from = ll(a);
+  route.forEach((part, i) => {
+    const next = route.slice(i + 1).find((p) => p.points.length)?.points[0] || ll(b);
+    const points = [from, ...(part.points.length ? part.points : [next]), ...(i === route.length - 1 ? [ll(b)] : [])];
+    from = points.at(-1);
     drawLine(layer, smooth(points), part.walk ? walk : mode, color, true);
   });
+  if (!route.length) drawLine(layer, [ll(a), ll(b)], mode, color, true);
 }
 
 // Borde blanco debajo para que la línea se lea sobre el mapa y en los cruces. Provisional = más tenue.

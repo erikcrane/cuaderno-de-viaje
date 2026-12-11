@@ -19,7 +19,7 @@ const listEl = document.getElementById('list');
 let nav;
 
 function route() {
-  const [, view = 'dia', arg = view === 'editar' ? 'general' : '1'] = location.hash.split('/');
+  const [, view = 'dia', arg = view === 'editar' ? 'lugares' : '1'] = location.hash.split('/');
   return views[view] ? { view, arg } : { view: 'dia', arg: '1' };
 }
 
