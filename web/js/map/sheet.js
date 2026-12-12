@@ -12,7 +12,7 @@ export function renderSheet(container) {
   if (!p) return;
 
   const close = () => { store.ui.selected = null; store.emit(); };
-  sheet.replaceChildren(
+  sheet.replaceChildren(...[ // replaceChildren escribiría «null» si no hay foto o títulos: se quitan antes
     h('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Cerrar', onclick: close }, '×'),
     photo(p.id, p.image, 'full', 'sheet-photo'),
     h('div', { class: 'eyebrow' }, p.day ? `${where(p)} · parada ${p.order} · ${store.modeOf(p).label}` : where(p)),
@@ -21,5 +21,6 @@ export function renderSheet(container) {
     mediaChips(p),
     h('div', { class: 'actions' },
       p.day && store.canEdit() && h('button', { type: 'button', class: 'btn', onclick: () => store.toggleDone(p.id) }, p.done ? 'Desmarcar' : 'Marcar visitado'),
-      h('a', { class: 'btn primary', href: mapsUrl(p, store.getTrip().meta.destination), target: '_blank', rel: 'noopener' }, 'Google Maps ↗')));
+      h('a', { class: 'btn primary', href: mapsUrl(p, store.getTrip().meta.destination), target: '_blank', rel: 'noopener' }, 'Google Maps ↗')),
+  ].filter(Boolean));
 }

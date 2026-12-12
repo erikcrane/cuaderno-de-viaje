@@ -39,7 +39,7 @@ export function mountHeader(el) {
   const button = h('button', { type: 'button', class: 'search-toggle', 'aria-label': 'Buscar', onclick: () => toggleSearch() });
   button.innerHTML = LUPA;
   brand = h('div', { class: 'brand' });
-  el.replaceChildren(
+  el.replaceChildren(...[ // sin filtrar, un lector vería «false» en lugar de «Editar»
     brand,
     nav,
     h('label', { class: 'search' }, search),
@@ -47,7 +47,7 @@ export function mountHeader(el) {
     store.canEdit() && h('a', { class: 'logout edit-link', href: '#/editar' }, 'Editar'),
     h('button', { type: 'button', class: 'logout', onclick: () => openTripPicker() }, 'Viajes'),
     h('button', { type: 'button', class: 'logout', title: `Sesión de ${store.getTrip().viewer?.user}`, onclick: logout }, 'Salir'),
-  );
+  ].filter(Boolean));
   return nav;
 }
 
