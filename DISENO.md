@@ -14,7 +14,7 @@ Decisiones aprobadas (7-dic-2026): motor genérico + carpeta por viaje, todo con
 ├── login.html             # formulario usuario + contraseña, "¿has olvidado la contraseña?"
 ├── .htaccess              # direcciones bonitas: /nyc-2026/… = …?trip=nyc-2026
 ├── robots.txt
-├── css/, js/, vendor/     # ver la estructura detallada en CLAUDE.md
+├── css/, js/, vendor/     # ver la estructura en README.md
 └── api/
     ├── _lib.php, _auth.php, _mail.php  # comunes: datos y JSON / sesión, roles, intentos / envío SMTP
     ├── login.php, logout.php
@@ -43,7 +43,7 @@ privado/
 La ruta de `privado/` no está fija en el código. Se lee de la variable de entorno `TRIP_DATA_DIR`
 o, si no existe, es la carpeta `privado/` que está junto a `web/`. Así el mismo código funciona en los dos servidores (ver §9):
 - **Docker (servidor propio):** `privado/` es un volumen montado fuera de la web (`/data`).
-- **Hosting compartido:** no permite carpetas fuera de `public_html`, así que `privado/` va dentro con un `.htaccess`
+- **Hosting compartido:** si no permite carpetas fuera de `public_html`, así que `privado/` va dentro con un `.htaccess`
   que contiene `Require all denied`. Tras subirlo se comprueba que `https://…/privado/acceso.json` devuelve 403.
   La página `tools/check.php` hace esa comprobación y avisa si falla.
 
@@ -242,10 +242,10 @@ entrega PHP, y solo si hay una sesión válida. HTML, CSS y JS sí son públicos
 ```
 - El correo de recuperación se envía **siempre a `mail.recoveryTo`** (tu correo personal), sea cual sea el usuario que lo pide. Si lo pide el usuario "invitado", te llega a ti y tú le das acceso.
 - El remitente es el del viaje (`mail.from.<id>`; para NYC, viaje_nyc@tu-dominio). El viaje sale de la URL de la página de login.
-- **La cuenta SMTP no está aquí** sino en un archivo aparte con formato `.env` (plantilla `correo.env.ejemplo`), igual
-  que en el proyecto otro proyecto: en Docker es el secreto `cuaderno_env` (`/run/secrets/cuaderno_env`, no queda en la
-  imagen ni en `docker inspect`); en local o hosting, `privado/correo.env`. Se envía por el SMTP de **Brevo**
-  (`smtp-relay.brevo.com:465`, SSL); cada remitente debe estar verificado en Brevo.
+- **La cuenta SMTP no está aquí** sino en un archivo aparte con formato `.env` (plantilla `correo.env.ejemplo`):
+  en Docker es el secreto `cuaderno_env` (`/run/secrets/cuaderno_env`, no queda en la
+  imagen ni en `docker inspect`); en local o en un hosting, `privado/correo.env`. Sirve cualquier SMTP (SSL en el 465 o STARTTLS en el 587);
+  cada remitente debe estar verificado en el proveedor.
 - `siteUrl` es la dirección de la web; con ella se escribe el enlace del correo (no se toma de la petición, para que nadie pueda falsearlo).
 - `devLog: true` (solo en el ordenador): en lugar de enviar el correo, lo escribe en `privado/correo-dev.log`.
 - `acceso.json` y `correo.env` nunca deben ser públicos ni subirse a git (la clave SMTP va en claro: el servidor la necesita).
@@ -262,7 +262,7 @@ Enviar la contraseña por correo obligaría a guardarla en claro. Por eso se hac
 3. La contraseña no cambia. Si quieres otra, generas un hash nuevo y lo pegas en el JSON.
 4. La pantalla dice siempre "Si el usuario existe, te hemos enviado un correo", para no revelar qué usuarios existen.
 
-El correo se envía por SMTP (Brevo) en lugar de `mail()`, para que no acabe en spam.
+El correo se envía por SMTP en lugar de `mail()`, para que no acabe en spam.
 
 ### Medidas incluidas
 | Medida | Contra qué protege |
@@ -322,7 +322,7 @@ docker-compose.yml        # contenedor "cuaderno", sin puertos; ./privado → /d
 - Registros (peticiones con la IP real, errores y `[cuaderno]` de seguridad): `docker logs cuaderno`.
 - Copia de seguridad: basta con copiar la carpeta `privado/` del servidor.
 
-### Hosting compartido (hosting compartido)
+### Hosting compartido (Apache con PHP)
 - Se sube por FTP/SFTP el contenido de `web/` y la carpeta `privado/` (con su `.htaccess`) dentro de `public_html`.
 - PHP 8.x, que se elige en el panel del hosting. HTTPS con el certificado SSL incluido en el panel.
 - Sin configurar nada: si el contenido de `web/` va en `public_html/viajes/`, los datos van en `public_html/privado/` (junto a la carpeta de la web), protegidos por su `.htaccess`.
@@ -334,7 +334,7 @@ Se recomienda usar uno como principal durante el viaje y el otro como copia o es
 
 ## 10. Editor del viaje en la web (vista PC, solo rol editor)
 
-> **Cómo quedó al hacerlo (paso 3):** ver `CLAUDE.md`. Cambios respecto a este diseño: el editor se organiza por
+> **Cómo quedó al hacerlo (paso 3).** Cambios respecto a este diseño: el editor se organiza por
 > cosas (Datos generales con días y alojamiento; Lugares con una ficha completa por lugar, coordenadas incluidas;
 > Historial); el día de un lugar se elige en su ficha; películas, consejos y etiquetas quedan aplazados; sin JSON en
 > bruto ni subida de fotos; historial de 100 copias.

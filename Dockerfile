@@ -1,4 +1,4 @@
-# bookworm (Debian 12): con trixie, el Docker antiguo del servidor falla al compilar ("Cannot change mode … Bad address").
+# bookworm (Debian 12): con trixie, algunas versiones antiguas de Docker fallan al compilar ("Cannot change mode … Bad address").
 FROM php:8.4-apache-bookworm
 
 # GD para las miniaturas de las fotos (api/photo.php).

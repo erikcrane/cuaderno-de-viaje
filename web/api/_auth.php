@@ -136,7 +136,7 @@ function clearAttempts(string $key): void
 }
 
 // Registro de seguridad: una línea por suceso en el registro de errores de PHP (en Docker sale por
-// `docker logs`; en hosting, en sus registros). Nunca se escriben contraseñas ni enlaces.
+// `docker logs`; en un hosting, en sus registros). Nunca se escriben contraseñas ni enlaces.
 function audit(string $event, string $user = ''): void
 {
     $user = substr(preg_replace('/[^\w.@-]/u', '?', $user), 0, 40); // el usuario puede venir del formulario

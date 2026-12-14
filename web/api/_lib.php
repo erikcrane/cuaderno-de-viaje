@@ -3,7 +3,7 @@
 
 const MAX_BODY = 262144; // 256 KB: tamaño máximo de lo que se acepta en un POST
 
-// Carpeta privada con los viajes. En Docker/hosting se indica con la variable TRIP_DATA_DIR.
+// Carpeta privada con los viajes. En Docker o en un hosting se indica con la variable TRIP_DATA_DIR.
 function dataDir(): string
 {
     return getenv('TRIP_DATA_DIR') ?: dirname(__DIR__, 2) . '/privado';

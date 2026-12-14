@@ -1,7 +1,7 @@
 <?php
 // Envío de correo por SMTP (p. ej. Brevo; SSL en el 465 o STARTTLS en el 587), sin librerías externas.
 // La cuenta SMTP NO está en acceso.json: se lee de un archivo con formato .env (plantilla: correo.env.ejemplo),
-// el primero que exista: el secreto de Docker /run/secrets/cuaderno_env o privado/correo.env (local, hosting).
+// el primero que exista: el secreto de Docker /run/secrets/cuaderno_env o privado/correo.env (local o hosting).
 // Con "devLog": true en mail (acceso.json) no se envía: se escribe en privado/correo-dev.log (para pruebas).
 
 const SMTP_FILES = ['/run/secrets/cuaderno_env', '%s/correo.env'];

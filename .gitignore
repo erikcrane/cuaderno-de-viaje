@@ -5,3 +5,9 @@ privado/*
 !privado/.htaccess
 !privado/acceso.example.json
 correo.env
+
+# Notas internas de trabajo (no van al repositorio público)
+CLAUDE.md
+# Copias sueltas de datos y restos de descargas de Windows
+/*.json
+*:Zone.Identifier

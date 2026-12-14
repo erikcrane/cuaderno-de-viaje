@@ -8,7 +8,6 @@ El código es genérico: **cada viaje es un archivo JSON**. No necesita compilar
 con PHP 8. El mapa es Leaflet con OpenStreetMap.
 
 - Diseño y decisiones: [`DISENO.md`](DISENO.md)
-- Estado, estructura y cómo está hecho: [`CLAUDE.md`](CLAUDE.md)
 
 ## Qué hay en el repositorio y qué no
 
@@ -58,10 +57,10 @@ Las contraseñas no se guardan, solo su cifrado (bcrypt). Para crear o cambiar u
 Si alguien olvida la contraseña, en la página de entrada escribe su usuario y pulsa "¿Has olvidado la contraseña?".
 Llega a `mail.recoveryTo` un enlace de un solo uso, válido 30 minutos, que abre la sesión. La contraseña no cambia.
 
-## 2. Correo: `correo.env` (Brevo u otro SMTP)
+## 2. Correo: `correo.env` (cualquier SMTP)
 
-Copia `correo.env.ejemplo` como `correo.env` y pon el login y la clave SMTP (en Brevo: "SMTP & API", pestaña "SMTP").
-Cada remitente de `mail.from` tiene que estar dado de alta como remitente verificado en Brevo, o rechazará el correo.
+Copia `correo.env.ejemplo` como `correo.env` y pon el login y la clave SMTP .
+Cada remitente de `mail.from` tiene que estar dado de alta como remitente verificado en el proveedor, o rechazará el correo.
 
 - **En Docker** se pasa como secreto (ver más abajo). Así la clave no queda dentro de la imagen.
 - **Fuera de Docker** (local o hosting) va en `privado/correo.env`.
@@ -169,8 +168,8 @@ Los comandos van en el servidor, por SSH (con `sudo` si hace falta).
    - Lo que crea después el contenedor ya sale a nombre de 1000:1000 y con 600/700 (la imagen pone `umask 077`).
    - Si tu usuario del servidor es el 1000 (`id tu-usuario`), puedes editar los datos a mano sin `sudo` y sin tocar
      permisos. Si es otro y copias un archivo a mano (por ejemplo `acceso.json`), repite el `chown` y el `chmod 600`.
-5. **Stack** (en el gestor de stacks, o un `docker-compose.yml` propio). Rutas absolutas: en el gestor de stacks `./` no es la carpeta del
-   repositorio. La red es la del proxy y tiene que existir (`docker network create cuaderno_app_net`, y conecta a ella
+5. **Stack** (un `docker-compose.yml` propio o el gestor de stacks que uses). Rutas absolutas: en un gestor de stacks `./`
+   no suele ser la carpeta del repositorio. La red es la del proxy y tiene que existir (`docker network create cuaderno_app_net`, y conecta a ella
    el contenedor del proxy con `docker network connect cuaderno_app_net <proxy>`):
    ```yaml
    services:
@@ -195,12 +194,11 @@ Los comandos van en el servidor, por SSH (con `sudo` si hace falta).
        external: true
    ```
 6. **Proxy:** tu dominio → host `cuaderno`, puerto `80`, con certificado SSL y forzando HTTPS.
-   No actives la caché de archivos del proxy (en el proxy inverso, "Cache Assets"): después de actualizar se
+   No actives la caché de archivos del proxy (si tiene esa opción): después de actualizar se
    seguiría viendo la versión anterior. La web ya le dice al navegador que pregunte si hay versión nueva.
 
-- **Actualizar:** `git pull && docker build -t cuaderno:local .` y recrea el contenedor (en el gestor de stacks, "Update the
-  stack"). Los datos no se tocan.
-- **Sin el gestor de stacks**, desde la carpeta del repositorio: con `privado/` y `correo.env` dentro y la red puesta en
+- **Actualizar:** `git pull && docker build -t cuaderno:local .` y recrea el contenedor. Los datos no se tocan.
+- **Sin gestor de stacks**, desde la carpeta del repositorio: con `privado/` y `correo.env` dentro y la red puesta en
   `docker-compose.yml`, `docker compose up -d --build` compila y arranca a la vez.
 - **Registros:** `docker logs cuaderno` muestra las peticiones con la IP real del visitante, los errores y las líneas
   `[cuaderno]` de seguridad (entradas, fallos, bloqueos, enlaces de recuperación). Para ver solo estas últimas:

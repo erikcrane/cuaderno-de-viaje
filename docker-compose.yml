@@ -7,7 +7,7 @@ services:
     environment:
       TZ: Europe/Madrid
     secrets:
-      - cuaderno_env          # cuenta SMTP de Brevo; el programa la lee en /run/secrets/cuaderno_env
+      - cuaderno_env          # cuenta SMTP; el programa la lee en /run/secrets/cuaderno_env
     volumes:
       # Datos del viaje (acceso.json, trips/…, sesiones…): la carpeta privado/ copiada a mano.
       # Debe poder escribir en ella el usuario 1000 (con el que atiende Apache): chown -R 1000:1000 privado
@@ -20,7 +20,7 @@ services:
     #   - proxy
 
 # Cuenta SMTP (formato de correo.env.ejemplo). No va en la imagen: Docker monta el archivo al arrancar.
-# Debe poder leerlo el usuario 1000. En el gestor de stacks, pon aquí la ruta absoluta del archivo en el servidor.
+# Debe poder leerlo el usuario 1000. Si despliegas con un gestor de stacks, pon aquí la ruta absoluta del archivo en el servidor.
 secrets:
   cuaderno_env:
     file: ./correo.env
