@@ -11,3 +11,7 @@ CLAUDE.md
 # Copias sueltas de datos y restos de descargas de Windows
 /*.json
 *:Zone.Identifier
+
+# Herramientas de desarrollo con agentes (instrucciones y tareas): solo en local
+docs/agents/
+.scratch/
