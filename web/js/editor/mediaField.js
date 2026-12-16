@@ -13,17 +13,19 @@ const DEFAULT_TAGS = [
 
 // Para comparar títulos da igual mayúsculas, acentos, espacios, guiones y signos: "Tienes un e-mail" = "Tienes un email".
 const key = (title) => norm(title).replace(/[^a-z0-9]/g, '');
-const findMedia = (list, title) => list.find((m) => key(m.title) === key(title));
+export const findMedia = (list, title) => list.find((m) => key(m.title) === key(title));
 // Títulos que se parecen (uno contiene al otro): "Spider-Man" → "Spider-Man (saga)".
 export const similarMedia = (title) => store.getTrip().media
   .filter((m) => key(title).length > 2 && (key(m.title).includes(key(title)) || key(title).includes(key(m.title))))
   .map((m) => m.title);
 
+// Tipos que se pueden elegir: las etiquetas del viaje y, si faltan, Películas y Series.
+export const mediaTags = (tripTags) => [...tripTags, ...DEFAULT_TAGS.filter((d) => !tripTags.some((t) => t.id === d.id))];
+
 // Devuelve { el, read }. read() → filas con título: [{ title, tag, note, isNew }].
 export function mediaField(links) {
   const { media } = store.getTrip();
-  const tripTags = store.getTrip().tags;
-  const tags = [...tripTags, ...DEFAULT_TAGS.filter((d) => !tripTags.some((t) => t.id === d.id))];
+  const tags = mediaTags(store.getTrip().tags);
   const tagLabel = (id) => tags.find((t) => t.id === id)?.label;
   const titles = h('datalist', { id: 'titulos-lugar' }, [...media].sort((a, b) => a.title.localeCompare(b.title, 'es'))
     .map((m) => h('option', { value: m.title, label: tagLabel(m.tag) || '' })));
@@ -52,17 +54,22 @@ export function mediaField(links) {
 
 // Dentro del guardado: crea en el viaje (copy) los títulos nuevos y devuelve los enlaces del lugar [{ id, note }].
 export function linkMedia(copy, rows) {
-  return rows.map((r) => {
-    let m = findMedia(copy.media, r.title);
-    if (!m) {
-      const base = slug(r.title) || 'titulo';
-      let id = base;
-      for (let n = 2; copy.media.some((x) => x.id === id); n++) id = `${base}-${n}`;
-      m = { id, title: r.title, original: null, tag: r.tag };
-      copy.media.push(m);
-      const tag = DEFAULT_TAGS.find((t) => t.id === r.tag);
-      if (tag && !copy.tags.some((t) => t.id === tag.id)) copy.tags.push({ ...tag }); // primer título de ese tipo
-    }
-    return { id: m.id, note: r.note };
-  });
+  return rows.map((r) => ({ id: (findMedia(copy.media, r.title) || addMedia(copy, r.title, r.tag)).id, note: r.note }));
+}
+
+// Dentro del guardado: añade un título al viaje (copy) con un id sacado del título, que no cambia después.
+export function addMedia(copy, title, tag, original = null) {
+  const base = slug(title) || 'titulo';
+  let id = base;
+  for (let n = 2; copy.media.some((x) => x.id === id); n++) id = `${base}-${n}`;
+  const m = { id, title, original, tag };
+  copy.media.push(m);
+  ensureTag(copy, tag);
+  return m;
+}
+
+// Si el tipo es Películas o Series y el viaje aún no lo tiene (primer título de ese tipo), se añade.
+export function ensureTag(copy, tag) {
+  const def = DEFAULT_TAGS.find((t) => t.id === tag);
+  if (def && !copy.tags.some((t) => t.id === def.id)) copy.tags.push({ ...def });
 }

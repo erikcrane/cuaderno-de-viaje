@@ -39,7 +39,10 @@ function tripErrors(array $t, string $id): array
     }
     $media = idsOf($t['media'], 'media', $e);
     foreach ($t['media'] as $m) {
-        if (isset($m['tag']) && !in_array($m['tag'], $tags, true)) $e[] = "Título \"{$m['id']}\": etiqueta desconocida";
+        $name = 'Título "' . ($m['id'] ?? '?') . '"';
+        if (!isText($m['title'] ?? null)) $e[] = "$name: falta el título";
+        if (!is_string($m['original'] ?? '')) $e[] = "$name: el título original debe ser un texto";
+        if (isset($m['tag']) && !in_array($m['tag'], $tags, true)) $e[] = "$name: etiqueta desconocida";
     }
     idsOf($t['places'], 'places', $e, PLACE_ID_RE);
     foreach ($t['places'] as $p) $e = [...$e, ...placeErrors($p, count($t['days']), $modes, $media)];

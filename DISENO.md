@@ -336,8 +336,9 @@ Se recomienda usar uno como principal durante el viaje y el otro como copia o es
 
 > **Cómo quedó al hacerlo (paso 3).** Cambios respecto a este diseño: el editor se organiza por
 > cosas (Datos generales con días y alojamiento; Lugares con una ficha completa por lugar, coordenadas incluidas;
-> Historial); el día de un lugar se elige en su ficha; películas y etiquetas quedan aplazados; sin JSON en
-> bruto ni subida de fotos; historial de 100 copias. Consejos: una sección con la lista de temas y una ficha por tema.
+> Historial); el día de un lugar se elige en su ficha; las etiquetas quedan aplazadas; sin JSON en
+> bruto ni subida de fotos; historial de 100 copias. Consejos y Películas y series: una sección
+> con la lista (temas o títulos) y una ficha por elemento.
 
 Objetivo: no tener que tocar `trip.json` con un editor de texto. Es la fase 4 (ver §11).
 

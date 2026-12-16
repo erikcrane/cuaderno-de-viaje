@@ -69,3 +69,6 @@
 .advice-fields input[data-key="title"] { font-weight: 600; }
 .advice-buttons { display: flex; flex-direction: column; gap: 4px; }
 .advice-buttons .btn:disabled { opacity: .35; cursor: default; }
+
+/* Películas y series: lugares donde sale el título (solo para verlos). */
+.title-places { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
