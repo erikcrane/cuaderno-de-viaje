@@ -6,10 +6,12 @@ import { setPicker } from '../map/map.js';
 import { renderGeneral } from './general.js';
 import { renderPlaces } from './places.js';
 import { renderHistory } from './history.js';
+import { renderAdvice } from './advice.js';
 
 const SECTIONS = [
   { id: 'general', label: 'Datos generales', render: renderGeneral },
   { id: 'lugares', label: 'Lugares', render: renderPlaces },
+  { id: 'consejos', label: 'Consejos', render: renderAdvice },
   { id: 'historial', label: 'Historial', render: renderHistory },
 ];
 

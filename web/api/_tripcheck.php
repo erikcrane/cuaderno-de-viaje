@@ -44,7 +44,22 @@ function tripErrors(array $t, string $id): array
     idsOf($t['places'], 'places', $e, PLACE_ID_RE);
     foreach ($t['places'] as $p) $e = [...$e, ...placeErrors($p, count($t['days']), $modes, $media)];
     idsOf($t['advice'], 'advice', $e);
+    foreach ($t['advice'] as $s) if (is_array($s)) $e = [...$e, ...adviceErrors($s)];
     return array_slice($e, 0, 20);
+}
+
+// Un tema de consejos: título y lista de consejos, cada uno con título; texto y nota, si están, son textos.
+function adviceErrors(array $s): array
+{
+    $name = 'Consejos "' . ($s['id'] ?? '?') . '"';
+    if (!isText($s['title'] ?? null)) return ["$name: falta el título del tema"];
+    if (!array_is_list($s['items'] ?? null)) return ["$name: items debe ser una lista"];
+    foreach ($s['items'] as $i => $item) {
+        $ok = is_array($item) && isText($item['title'] ?? null)
+            && is_string($item['text'] ?? '') && is_string($item['note'] ?? '');
+        if (!$ok) return ["$name: el consejo " . ($i + 1) . ' no es válido (falta el título)'];
+    }
+    return [];
 }
 
 function placeErrors(array $p, int $days, array $modes, array $media): array
